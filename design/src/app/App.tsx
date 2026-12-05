@@ -1,12 +1,17 @@
-import React, { useReducer, useState } from 'react'
+import React, { useEffect, useReducer, useState } from 'react'
 
 import Privacy from '../deMSSHmFpCW7LnZTRKnCay.frame'
 import YourCards from '../hayBemVxLTCs9UmDXTLJ2h.frame'
+import GooseQuestion from '../hSLDkxewbFunYr5eaZUz2V.frame'
 import TitleScreen from '../ksFV7b8vmJpu4CKVbvA4Bn.frame'
+import { claimLine } from '../shared/quiz'
 // @ts-ignore: plain JavaScript modules
 import * as logic from '../../../logic/src/index.js'
 // @ts-ignore
 import { createFlow } from './flow.js'
+
+/** How long the answer and feedback stay up before the next question, as designed. */
+const ADVANCE_MS = 1600
 
 export default function App() {
   const [flow] = useState(() => createFlow(logic))
@@ -17,6 +22,35 @@ export default function App() {
     redraw()
   }
   const { view } = flow
+
+  // The Goose screen has no Next button: it moves on by itself after an answer.
+  const answered = view.screen === 'goose' && view.state !== 'asking'
+  useEffect(() => {
+    if (!answered) return
+    const timer = setTimeout(act(flow.next), ADVANCE_MS)
+    return () => clearTimeout(timer)
+  }, [answered, view.asked])
+
+  if (view.screen === 'goose') {
+    // Every prop is passed, so none of the frame's demo values can show through.
+    const { pools, points } = flow.stats()
+    return (
+      <GooseQuestion
+        turn={{ ...view.turn, gooseClaim: claimLine(view.turn.gooseClaim, view.asked) }}
+        state={view.state}
+        selected={view.selected}
+        pool={view.pool}
+        fromPool={view.fromPool}
+        pointsEarned={view.pointsEarned}
+        points={points}
+        pools={pools}
+        setNumber={1}
+        onChoose={act(flow.choose)}
+        onNext={act(flow.next)}
+        onMenu={act(flow.menu)}
+      />
+    )
+  }
 
   if (view.screen === 'cards') {
     // Your Cards stays mounted behind Privacy, so typed text is not lost.

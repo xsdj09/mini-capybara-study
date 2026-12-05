@@ -29,6 +29,11 @@ const CLAIMS = [
   (a: string) => `I read this once. ${a}.`,
 ]
 
+/** The goose's sentence around a wrong answer; n picks the wording. */
+export function claimLine(answer: string, n: number) {
+  return CLAIMS[n % CLAIMS.length](answer)
+}
+
 /** "The Sun" reads as "the Sun" inside a sentence. */
 function midSentence(a: string) {
   return a.replace(/^The /, 'the ')
