@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react'
 import { ChunkyButton } from '../shared/components/ChunkyButton'
 import { PlayIcon } from '../shared/components/PixelIcons'
 import { parseDeck, type Card } from '../shared/deck'
+// @ts-ignore: plain JavaScript module
+import { SAMPLE_TEXT } from '../../../logic/src/deck.js'
 
 type Props = Partial<typeof args> & {
   onStart?: (cards: Card[]) => void
@@ -12,7 +14,7 @@ type Props = Partial<typeof args> & {
 }
 
 export default function YourCards(props: Props) {
-  const { deckText, minAnswers } = { ...args, ...props }
+  const { deckText } = { ...args, ...props }
   const [text, setText] = useState(deckText)
   const [copied, setCopied] = useState(false)
 
@@ -24,9 +26,8 @@ export default function YourCards(props: Props) {
   }, [copied])
 
   const deck = parseDeck(text)
-  const missing = Math.max(0, minAnswers - deck.distinctAnswers)
-  const ready = missing === 0 && deck.badLines === 0
-  const message = deckMessage(deck.cards.length, deck.badLines, missing, minAnswers)
+  const ready = deck.ok && deck.badLines === 0
+  const message = deckMessage(deck)
 
   const copyPrompt = async () => {
     try {
@@ -84,7 +85,7 @@ export default function YourCards(props: Props) {
           variant="secondary"
           className="mt-4 w-full"
           onClick={() => {
-            setText(SAMPLE_DECK)
+            setText(SAMPLE_TEXT)
             props.onTrySample?.()
           }}
         >
@@ -118,31 +119,18 @@ export default function YourCards(props: Props) {
 
 export const args = {
   deckText: 'Capital of Japan? | Tokyo\nWhat is 7 × 8? | 56',
-  minAnswers: 4,
 }
 
 export const argTypes = {
   deckText: { control: 'text' },
-  minAnswers: { control: 'number' },
 }
 
-function deckMessage(cards: number, badLines: number, missing: number, min: number) {
-  if (badLines > 0) {
-    return `${badLines} ${badLines === 1 ? 'line is' : 'lines are'} missing the | between question and answer`
-  }
-  if (cards === 0) return `Paste ${min} or more cards with different answers to begin`
-  if (missing > 0) return `Add ${missing} more different ${missing === 1 ? 'answer' : 'answers'}`
-  return `${cards} cards ready`
+/** The first bad line, if any, then what the parser says is missing. */
+function deckMessage({ errors, cards, message }: ReturnType<typeof parseDeck>) {
+  const [first, ...rest] = errors
+  const bad = first ? `Line ${first.line}: ${first.reason}${rest.length ? ` (and ${rest.length} more)` : ''}` : ''
+  return [bad, message].filter(Boolean).join(' ') || `${cards.length} cards ready`
 }
-
-const SAMPLE_DECK = [
-  'Which gas do plants take in for photosynthesis? | Carbon dioxide',
-  'Closest star to Earth? | The Sun',
-  'How many legs does a spider have? | Eight',
-  'What is frozen water called? | Ice',
-  'Which planet is the red planet? | Mars',
-  'Largest ocean on Earth? | Pacific',
-].join('\n')
 
 const FLASHCARD_PROMPT =
   'Make 20 flashcards from my notes below. Write one card per line as: question | answer. Keep answers short, give every card a different answer, and add no numbering or extra text.'

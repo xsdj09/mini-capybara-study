@@ -1,21 +1,19 @@
-export type Card = { question: string; answer: string }
+// One parser for the whole app: the game logic's.
+// @ts-ignore: plain JavaScript module
+import { parseDeck as parseLines } from '../../../logic/src/deck.js'
 
-/** Reads "question | answer" lines. Blank lines are ignored; lines without both halves are counted as bad. */
+export type Card = { id?: string; question: string; answer: string }
+
+type Parsed = {
+  ok: boolean
+  cards: Card[]
+  errors: { line: number; reason: string }[]
+  distinctAnswers: number
+  message: string
+}
+
+/** Reads "question | answer" lines. Blank lines are ignored; message says how many different answers are missing. */
 export function parseDeck(text: string) {
-  const cards: Card[] = []
-  let badLines = 0
-  for (const raw of text.split('\n')) {
-    const line = raw.trim()
-    if (!line) continue
-    const bar = line.indexOf('|')
-    const question = bar === -1 ? '' : line.slice(0, bar).trim()
-    const answer = bar === -1 ? '' : line.slice(bar + 1).trim()
-    if (!question || !answer) {
-      badLines++
-      continue
-    }
-    cards.push({ question, answer })
-  }
-  const distinctAnswers = new Set(cards.map((c) => c.answer.toLowerCase())).size
-  return { cards, badLines, distinctAnswers }
+  const parsed: Parsed = parseLines(text)
+  return { ...parsed, badLines: parsed.errors.length }
 }
