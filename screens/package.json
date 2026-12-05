@@ -1,0 +1,9 @@
+{
+  "name": "mini-capybara-study-screens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node serve.js"
+  }
+}
