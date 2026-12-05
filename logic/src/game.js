@@ -1,5 +1,6 @@
 // Game rules. No UI code in here.
 import { MIN_DISTINCT_ANSWERS, answerKey, countDistinctAnswers, missingMessage } from './deck.js';
+import { SAVE_KEY, memoryStorage } from './storage.js';
 
 export const GIFTS = Object.freeze([
   Object.freeze({ id: 'hat', price: 40 }),
@@ -41,8 +42,37 @@ function freshSitting(cards) {
   };
 }
 
-function freshData(cards) {
-  return { cards, points: 0, owned: [], worn: [], ...freshSitting(cards) };
+function freshData(cards, day) {
+  return { version: 1, day, cards, points: 0, owned: [], worn: [], ...freshSitting(cards) };
+}
+
+/** The local calendar day as YYYY-MM-DD (not the UTC day). */
+export function localDay(date) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Saved text back into game data, or null if it is damaged. */
+function readSave(raw) {
+  try {
+    const d = JSON.parse(raw);
+    if (d.version !== 1 || typeof d.day !== 'string' || !Array.isArray(d.cards)) return null;
+    if (d.cards.length) checkCards(d.cards);
+    const cardOk = (c) => {
+      const p = d.progress[c.id];
+      return [p?.pool, p?.highestPool].every((n) => [1, 2, 3].includes(n)) && Number.isFinite(d.due[c.id]);
+    };
+    const giftList = (list) => Array.isArray(list) && list.every((id) => GIFTS.some((g) => g.id === id));
+    const pendingOk =
+      d.pending === null ||
+      (d.cards.some((c) => c.id === d.pending.cardId) && d.pending.choices.length === 4);
+    const ok =
+      d.cards.every(cardOk) && Number.isFinite(d.points) && Number.isFinite(d.turnCount) &&
+      giftList(d.owned) && giftList(d.worn) && typeof d.valleyClosed === 'boolean' && pendingOk;
+    return ok ? d : null;
+  } catch {
+    return null;
+  }
 }
 
 function shuffle(items, random) {
@@ -54,8 +84,48 @@ function shuffle(items, random) {
   return out;
 }
 
-export function createGame({ random = Math.random } = {}) {
-  let data = freshData([]);
+export function createGame({ storage = memoryStorage(), random = Math.random, now = () => new Date() } = {}) {
+  const today = () => localDay(now());
+  let data = freshData([], today());
+  let lastRaw = null;
+  let saveBroken = false;
+
+  /** Pick up what is saved, so a second tab cannot overwrite newer progress. */
+  function load() {
+    if (saveBroken) return;
+    let raw;
+    try {
+      raw = storage.getItem(SAVE_KEY);
+    } catch {
+      return;
+    }
+    if (raw === lastRaw) return;
+    lastRaw = raw;
+    data = (raw !== null && readSave(raw)) || freshData([], today());
+  }
+
+  function save() {
+    const raw = JSON.stringify(data);
+    try {
+      storage.setItem(SAVE_KEY, raw);
+      lastRaw = raw;
+    } catch {
+      saveBroken = true; // Keep playing from memory.
+    }
+  }
+
+  /** A later local day: pools reset and the valley opens. Points and gifts stay. */
+  function newDayCheck() {
+    const day = today();
+    if (day <= data.day) return;
+    Object.assign(data, freshSitting(data.cards), { day });
+    save();
+  }
+
+  function refresh() {
+    load();
+    newDayCheck();
+  }
 
   const findCard = (id) => data.cards.find((c) => c.id === id);
   const findGift = (id) => GIFTS.find((g) => g.id === id);
@@ -88,23 +158,30 @@ export function createGame({ random = Math.random } = {}) {
   });
 
   function start(cards) {
-    data = freshData(checkCards(cards));
+    const clean = checkCards(cards); // Throws before anything is erased.
+    load();
+    data = freshData(clean, today());
+    save();
     return getState();
   }
 
   /** The waiting turn, or a new one. null if there is no deck or the valley is closed. */
   function nextTurn() {
+    refresh();
     if (data.valleyClosed) return null;
     if (!data.pending) {
       const card = pickCard();
       if (!card) return null;
       data.pending = buildTurn(card);
       data.lastCardId = card.id;
+      save();
     }
     return publicTurn(data.pending);
   }
 
   function submit(choice) {
+    // No new-day check here: a question asked before midnight can still be answered.
+    load();
     const pending = data.pending;
     if (!pending) throw new Error('No question is waiting. Call nextTurn() first.');
     if (!pending.choices.includes(choice)) throw new RangeError('That is not one of the four choices.');
@@ -122,39 +199,49 @@ export function createGame({ random = Math.random } = {}) {
     data.due[card.id] = data.turnCount + GAP[newPool];
     data.pending = null;
     data.valleyClosed = data.cards.every((c) => data.progress[c.id].pool === TOP_POOL);
+    // The valley stays shut for the rest of the day it closed on, even if the sitting began earlier.
+    if (data.valleyClosed && today() > data.day) data.day = today();
+    save();
 
     return { correct, answer: card.answer, newPool, pointsEarned, valleyClosed: data.valleyClosed };
   }
 
   function getState() {
+    refresh();
     const { cards, progress, points, owned, worn, valleyClosed } = data;
     return structuredClone({ cards, progress, points, owned, worn, valleyClosed });
   }
 
   /** Flashcard "not yet". Returns false (and changes nothing) while the valley is closed. */
   function notYet(cardId) {
+    refresh();
     if (data.valleyClosed || !findCard(cardId)) return false;
     data.progress[cardId].pool = 1;
     data.due[cardId] = data.turnCount + GAP[1];
     // If this card is the waiting question it simply stays waiting.
+    save();
     return true;
   }
 
   /** Returns { ok: true } or { ok: false, reason: 'unknown' | 'owned' | 'points' }. */
   function buy(giftId) {
+    refresh();
     const gift = findGift(giftId);
     if (!gift) return { ok: false, reason: 'unknown' };
     if (data.owned.includes(giftId)) return { ok: false, reason: 'owned' };
     if (data.points < gift.price) return { ok: false, reason: 'points' };
     data.points -= gift.price;
     data.owned.push(giftId);
+    save();
     return { ok: true };
   }
 
   /** Wear or remove an owned gift. Returns false if it is not owned. */
   function toggleWear(giftId) {
+    refresh();
     if (!data.owned.includes(giftId)) return false;
     data.worn = data.worn.includes(giftId) ? data.worn.filter((id) => id !== giftId) : [...data.worn, giftId];
+    save();
     return true;
   }
 
