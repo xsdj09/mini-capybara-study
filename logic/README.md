@@ -63,7 +63,8 @@ submit(turn.choices[0]);
 // { correct: false, answer: '56', newPool: 1, pointsEarned: 0, valleyClosed: false }
 ```
 
-Throws if no turn is waiting (for example after a double tap) or the string is not one of the choices.
+Throws if no turn is waiting (for example after a double tap, or if another call ran the new-day reset
+after midnight) or the string is not one of the choices. Catch it and call `nextTurn()` again.
 
 ### getState()
 
