@@ -23,7 +23,7 @@ export function createFlow(api) {
   function stats() {
     const { progress, points } = api.getState();
     const count = (pool) => Object.values(progress).filter((p) => p.pool === pool).length;
-    return { pools: { cold: count(1), warm: count(2), hot: count(3) }, points };
+    return { pools: { cold: count(1), warm: count(2), hot: count(3) }, points, cardsLearned: count(3) };
   }
 
   return {
@@ -51,6 +51,7 @@ export function createFlow(api) {
       if (valleyClosed) view.screen = 'closing';
       else ask();
     },
+    newDeck: () => { view.screen = 'title'; }, // Nothing is erased until a deck is started.
     play: () => startDeck(api.sampleDeck()),
     useOwn: () => { Object.assign(view, { screen: 'cards', message: '' }); },
     editCards: (text) => { Object.assign(view, { text, message: '' }); },

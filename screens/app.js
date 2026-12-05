@@ -3,6 +3,7 @@ import { createFlow } from './flow.js';
 import { titleScreen } from './views/title.js';
 import { yourCardsScreen } from './views/your-cards.js';
 import { gooseQuestionScreen } from './views/goose-question.js';
+import { closingScreen } from './views/closing.js';
 
 const flow = createFlow(logic);
 const root = document.getElementById('app');
@@ -33,11 +34,16 @@ const screens = {
     onChoose: act(flow.choose),
     onNext: act(flow.next),
   }),
+  closing: () => {
+    const { cardsLearned, points } = flow.stats();
+    return closingScreen({ cardsLearned, points, onNewDeck: act(flow.newDeck) });
+  },
 };
 
 function render() {
-  const screen = screens[flow.view.screen];
-  if (screen) root.replaceChildren(screen());
+  root.replaceChildren(screens[flow.view.screen]());
+  // Keep keyboard users on the next step after the screen is redrawn.
+  if (flow.view.screen === 'goose' && flow.view.state !== 'asking') root.querySelector('.primary').focus();
 }
 
 render();

@@ -6,14 +6,14 @@ import { setup } from './helpers.js';
 test('a right answer: correct state, selected, pool, points and pool counts', () => {
   const flow = createFlow(setup().api);
   flow.play();
-  assert.deepEqual(flow.stats(), { pools: { cold: 4, warm: 0, hot: 0 }, points: 0 });
+  assert.deepEqual(flow.stats(), { pools: { cold: 4, warm: 0, hot: 0 }, points: 0, cardsLearned: 0 });
   const { turn } = flow.view;
   flow.choose(turn.card.answer);
   const { state, selected, pool, pointsEarned } = flow.view;
   assert.deepEqual({ state, selected, pool, pointsEarned },
     { state: 'correct', selected: turn.card.answer, pool: 2, pointsEarned: 10 });
   assert.deepEqual(flow.view.turn, turn); // Same question stays up until Next.
-  assert.deepEqual(flow.stats(), { pools: { cold: 3, warm: 1, hot: 0 }, points: 10 });
+  assert.deepEqual(flow.stats(), { pools: { cold: 3, warm: 1, hot: 0 }, points: 10, cardsLearned: 0 });
   flow.next();
   assert.equal(flow.view.state, 'asking');
   assert.notEqual(flow.view.turn.card.id, turn.card.id);
