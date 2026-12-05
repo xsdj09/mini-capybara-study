@@ -24,3 +24,15 @@ reads `../logic`) and publish `design/dist/`. Asset paths are relative, so any s
 - Art: put files in `public/art/` and list their names in `ART_AVAILABLE` (`src/shared/art.ts`).
 - `pages/`, the prototype and the `__mp-*` files are the Magic Patterns export. They are not part of the build.
 - `../screens/` is a plain fallback version.
+
+## If the design is exported again
+
+A new Magic Patterns export would overwrite these edits. Re-apply them afterwards:
+
+- `src/shared/deck.ts`: uses the logic's parser.
+- `src/shared/art.ts`: relative `ART_BASE`.
+- `src/shared/quiz.ts`: adds `claimLine`.
+- Your Cards frame: logic's parser messages and sample deck.
+- Goose Question frame: long goose claims are clamped; answer buttons have vertical padding.
+- Closing frame: Gift pond is hidden unless `onGiftPond` is passed.
+- `index.html`, `vite.config.ts`, `package.json`: app entry, `base: './'`, test script.
