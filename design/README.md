@@ -12,8 +12,8 @@ npm run preview   # serve the build
 
 ## Deploying to GitHub Pages
 
-Run `npm ci && npm run build` in `design/` (the whole repo must be checked out, because the build
-reads `../logic`) and publish `design/dist/`. Asset paths are relative, so any sub-path works.
+`.github/workflows/pages.yml` tests, builds and publishes on every push to `main`. Once, someone with
+admin access must set the repo's **Settings → Pages → Source** to **GitHub Actions**.
 
 ## Wiring
 
@@ -35,4 +35,5 @@ A new Magic Patterns export would overwrite these edits. Re-apply them afterward
 - Your Cards frame: logic's parser messages and sample deck.
 - Goose Question frame: long goose claims are clamped; answer buttons have vertical padding.
 - Closing frame: Gift pond is hidden unless `onGiftPond` is passed.
-- `index.html`, `vite.config.ts`, `package.json`: app entry, `base: './'`, test script.
+- `index.html`, `vite.config.ts`, `package.json`: app entry, `base: './'`, test script, bundled font packages.
+- Prototype `index.css`: remove the Google Fonts `@import` (fonts are bundled in `src/app/main.tsx`).
