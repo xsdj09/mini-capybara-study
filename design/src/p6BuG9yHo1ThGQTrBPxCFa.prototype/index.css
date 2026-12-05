@@ -1,0 +1,55 @@
+/* @import url() FONT IMPORTS MUST ALWAYS BE AT THE VERY TOP OF THIS FILE, ABOVE THE TAILWIND IMPORT — DO NOT DELETE THIS COMMENT */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@500;700;800&display=swap');
+
+/* CRITICAL: THE FOLLOWING TAILWIND IMPORT MUST NEVER BE DELETED — DO NOT DELETE THIS COMMENT */
+@import 'tailwindcss';
+/* END TAILWIND IMPORTS — ALL OTHER CSS MUST GO BELOW THIS LINE */
+
+/*
+ * A small, deliberate set of tokens.
+ * Background ink, surface pine, text cream, secondary text cream-dim, one accent: yuzu.
+ */
+@theme {
+  --color-ink: #14231e;
+  --color-pine: #1f3d34;
+  --color-cream: #f6efdc;
+  --color-cream-dim: #b7b8a6;
+  --color-yuzu: #f2c230;
+  /* Feedback only: teal marks the right answer, lantern marks a miss without alarm. */
+  --color-teal: #2e8c86;
+  --color-lantern: #e8894a;
+
+  /* Pixel display face for the title and the primary button only. Nunito for everything people read. */
+  --font-arcade: 'Press Start 2P', ui-monospace, monospace;
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+
+  --radius-ui: 4px;
+  /* The one elevation: the primary button sits above the panel. */
+  --shadow-press: 0 4px 0 0 #0b1511;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
