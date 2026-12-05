@@ -54,19 +54,17 @@ export default function App() {
   function screen() {
     if (view.screen === 'goose') {
       const { pools, points } = flow.stats()
-      // The designed frame only draws multiple choice; the other types use a stand-in for now.
-      if (view.turn.type !== 'mc') {
+      // The designed frame only draws multiple choice; flashcards use a stand-in for now.
+      if (view.turn.type === 'flash') {
         return (
           <StandInQuestion
             key={view.asked}
             turn={view.turn}
             state={view.state}
-            selected={view.selected}
             pool={view.pool}
             pointsEarned={view.pointsEarned}
             points={points}
             pools={pools}
-            onChoose={act(flow.choose)}
             onSelfGrade={act(flow.selfGrade)}
             onMenu={act(flow.openMenu)}
           />

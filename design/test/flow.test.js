@@ -9,7 +9,6 @@ const wrong = (flow) => flow.choose(flow.view.turn.gooseClaim);
 const play = (flow, ok) => {
   const { turn } = flow.view;
   if (turn.type === 'flash') flow.selfGrade(ok);
-  else if (turn.type === 'tf') flow.choose(ok ? turn.isTrue : !turn.isTrue);
   else (ok ? right : wrong)(flow);
 };
 
@@ -101,7 +100,7 @@ test('the menu opens and closes without disturbing the question', () => {
   assert.deepEqual([flow.view.menu, flow.view.turn], [false, turn]);
 });
 
-for (const mode of ['mc', 'tf', 'flash', 'mix']) {
+for (const mode of ['mc', 'flash']) {
   test(`${mode}: a STUDY tile on Title starts the sample deck and plays to Closing`, () => {
     const { api } = setup();
     const flow = createFlow(api);
@@ -109,7 +108,7 @@ for (const mode of ['mc', 'tf', 'flash', 'mix']) {
     flow.pickMode(mode);
     assert.deepEqual([flow.view.screen, flow.view.menu, api.getState().mode], ['goose', false, mode]);
     for (let i = 0; i < 8; i++) {
-      if (mode !== 'mix') assert.equal(flow.view.turn.type, mode);
+      assert.equal(flow.view.turn.type, mode);
       play(flow, true);
       assert.equal(flow.view.state, 'correct');
       flow.next();
@@ -131,8 +130,8 @@ test('a STUDY tile in the quiz switches mode and keeps the deck, progress and ca
   assert.deepEqual([api.getState().cards[0].question, flow.stats().points], ['q1', 10]);
   flow.selfGrade(false);
   assert.deepEqual([flow.view.state, flow.view.pool], ['wrong', 1]);
-  flow.pickMode('tf'); // Chosen while feedback is showing: moves on to the next question.
-  assert.deepEqual([flow.view.turn.type, flow.view.state], ['tf', 'asking']);
+  flow.pickMode('mc'); // Chosen while feedback is showing: moves on to the next question.
+  assert.deepEqual([flow.view.turn.type, flow.view.state], ['mc', 'asking']);
   assert.notEqual(flow.view.turn.card.id, id);
 });
 
@@ -141,8 +140,29 @@ test('switching mode on the very last answer goes to Closing', () => {
   flow.play();
   for (let i = 0; i < 7; i++) { right(flow); flow.next(); }
   right(flow);
-  flow.pickMode('tf');
+  flow.pickMode('flash');
   assert.equal(flow.view.screen, 'closing');
+});
+
+test('true/false and mix are never offered', () => {
+  for (const cut of ['tf', 'mix']) {
+    // Saved on the device from an earlier build, with a question waiting.
+    const { api, storage } = setup();
+    api.setMode(cut);
+    api.start(api.sampleDeck());
+    api.nextTurn();
+    const flow = createFlow(setup({ storage }).api);
+    assert.equal(flow.mode(), 'mc');
+    flow.pickMode(cut);
+    assert.deepEqual([flow.mode(), flow.view.screen], ['mc', 'title']);
+    flow.play();
+    assert.equal(flow.view.turn.type, 'mc');
+    // Set behind the app's back (another tab running the old build).
+    setup({ storage }).api.setMode(cut);
+    right(flow);
+    flow.next();
+    assert.equal(flow.view.turn.type, 'mc');
+  }
 });
 
 test('New Deck from the menu opens Your Cards without erasing', () => {

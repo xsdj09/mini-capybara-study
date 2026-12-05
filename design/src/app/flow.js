@@ -1,14 +1,24 @@
 // Which screen is showing and what it is given. No UI in here.
 
+/** The only study modes this app offers. The logic knows more. */
+export const UI_MODES = ['mc', 'flash'];
+
 export function createFlow(api) {
   const view = {
     screen: 'title', privacy: false, menu: false, asked: 0,
     turn: null, state: 'asking', selected: '', pool: 1, fromPool: 1, pointsEarned: 0,
   };
   let valleyClosed = false;
+
+  /** A mode saved on this device that is no longer offered becomes multiple choice. */
+  function keepToOfferedModes() {
+    if (!UI_MODES.includes(api.getState().mode)) api.setMode('mc');
+  }
+  keepToOfferedModes();
   if (api.getState().valleyClosed) view.screen = 'closing';
 
   function ask() {
+    keepToOfferedModes();
     const turn = api.nextTurn();
     if (!turn) {
       view.screen = api.getState().valleyClosed ? 'closing' : 'title';
@@ -33,7 +43,7 @@ export function createFlow(api) {
     return { pools: { cold: count(1), warm: count(2), hot: count(3) }, points, learned: count(3) };
   }
 
-  /** Grade the waiting question, whatever its type. */
+  /** Grade the waiting question. */
   function answer(selected, send) {
     if (view.screen !== 'goose' || view.state !== 'asking') return;
     let fromPool;
@@ -63,6 +73,7 @@ export function createFlow(api) {
 
   /** A STUDY tile. From Title: a fresh sample game. In the quiz: same deck, new mode. */
   function pickMode(mode) {
+    if (!UI_MODES.includes(mode)) return;
     view.menu = false;
     const before = api.getState().mode;
     api.setMode(mode);
@@ -86,7 +97,7 @@ export function createFlow(api) {
     openPrivacy: () => { view.privacy = true; },
     closePrivacy: () => { view.privacy = false; },
     newDeck: () => { view.screen = 'title'; }, // Nothing is erased until a deck is started.
-    /** A multiple choice string, or true / false. */
+    /** A multiple choice string. */
     choose: (value) => answer(value, () => api.submit(value)),
     /** Flashcard: "got it" or "not yet". */
     selfGrade: (gotIt) => answer(gotIt, () => api.submitSelf(view.turn.card.id, gotIt)),

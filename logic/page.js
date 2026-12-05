@@ -55,19 +55,16 @@ function renderQuiz() {
       answerButton('I got it', () => game.submitSelf(turn.card.id, true)),
       answerButton('I missed it', () => game.submitSelf(turn.card.id, false)),
     );
-  } else if (turn.type === 'tf') {
-    quiz.append(
-      el('p', `Is the answer "${turn.statement}"? Goose claims: ${turn.gooseClaim}`),
-      answerButton('True', () => game.submit(true)),
-      answerButton('False', () => game.submit(false)),
-    );
   } else {
     quiz.append(el('p', `Goose claims: ${turn.gooseClaim}`));
     quiz.append(...turn.choices.map((choice) => answerButton(choice, () => game.submit(choice))));
   }
 }
 
-for (const mode of game.MODES) {
+// True/false and mix are cut from every screen; a saved one falls back to multiple choice.
+const MODES = ['mc', 'flash'];
+if (!MODES.includes(game.getState().mode)) game.setMode('mc');
+for (const mode of MODES) {
   $('modes').append(el('button', mode, () => { game.setMode(mode); render(); }));
 }
 

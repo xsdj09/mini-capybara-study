@@ -54,6 +54,8 @@ start(parseDeck(userText).cards);
 
 ### setMode(mode)
 
+**Screens offer only `'mc'` and `'flash'`.** `'tf'` and `'mix'` work in the logic but are cut from the UI.
+
 `'mc'` (default), `'tf'`, `'flash'` or `'mix'`. Saved on the device and kept across new decks and new
 days. If a question is waiting, it stays on the same card in the new type. Works while the valley is
 closed, without reopening it. Returns the new state; throws for any other value.

@@ -17,9 +17,7 @@ type Props = {
 
 const STUDY = [
   { mode: 'mc', label: 'Multiple choice' },
-  { mode: 'tf', label: 'True or false' },
   { mode: 'flash', label: 'Flashcards' },
-  { mode: 'mix', label: 'Mix' },
 ]
 
 const TILE =

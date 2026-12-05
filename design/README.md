@@ -20,7 +20,9 @@ admin access must set the repo's **Settings → Pages → Source** to **GitHub A
 - `src/app/flow.js` decides which screen shows and calls the logic.
 - `src/app/App.tsx` passes props to the frames. Pass every prop: a missing one shows the frame's demo value.
 - The Goose Question moves on 1.6 s after an answer (held while the menu is open). Its `pools` state is never used.
-- `src/app/Menu.tsx` and `src/app/StandInQuestion.tsx` (true/false and flashcards) are stand-ins until
+- The app offers only multiple choice and flashcards (`UI_MODES` in `flow.js`). The logic also has `tf`
+  and `mix`; the screens must not offer them, even if the designed menu includes their tiles.
+- `src/app/Menu.tsx` and `src/app/StandInQuestion.tsx` (flashcards) are stand-ins until
   the designed versions are exported. The Title screen's ☰ button is added by `App.tsx`.
 - PLAY always starts a fresh sample game, on purpose.
 - Art: put files in `public/art/` and list their names in `ART_AVAILABLE` (`src/shared/art.ts`).
