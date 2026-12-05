@@ -69,9 +69,12 @@ export default function ClosingScreen(props: Props) {
         aria-label="After today"
         className="relative mx-auto flex w-full max-w-sm gap-3 px-6 pb-10"
       >
-        <ChunkyButton variant="secondary" onClick={props.onGiftPond} className="!min-h-11 flex-1 !text-sm">
-          Gift pond
-        </ChunkyButton>
+        {/* Hidden until there is a gift screen to open */}
+        {props.onGiftPond && (
+          <ChunkyButton variant="secondary" onClick={props.onGiftPond} className="!min-h-11 flex-1 !text-sm">
+            Gift pond
+          </ChunkyButton>
+        )}
         <ChunkyButton variant="secondary" onClick={props.onNewDeck} className="!min-h-11 flex-1 !text-sm">
           New deck
         </ChunkyButton>

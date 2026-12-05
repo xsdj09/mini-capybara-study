@@ -2,6 +2,7 @@ import React, { useEffect, useReducer, useState } from 'react'
 
 import Privacy from '../deMSSHmFpCW7LnZTRKnCay.frame'
 import YourCards from '../hayBemVxLTCs9UmDXTLJ2h.frame'
+import ClosingScreen from '../hwApD2WDFM7CWR6XymMmNm.frame'
 import GooseQuestion from '../hSLDkxewbFunYr5eaZUz2V.frame'
 import TitleScreen from '../ksFV7b8vmJpu4CKVbvA4Bn.frame'
 import { claimLine } from '../shared/quiz'
@@ -67,6 +68,11 @@ export default function App() {
         {view.privacy && <Privacy onBack={act(flow.closePrivacy)} />}
       </>
     )
+  }
+
+  if (view.screen === 'closing') {
+    const { learned, points } = flow.stats()
+    return <ClosingScreen learned={learned} points={points} onNewDeck={act(flow.newDeck)} />
   }
 
   return <TitleScreen onPlay={act(flow.play)} onOwnCards={act(flow.useOwn)} />
