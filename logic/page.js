@@ -38,19 +38,37 @@ function renderQuiz() {
     quiz.append(el('p', game.getState().valleyClosed ? 'The valley is closed until tomorrow.' : 'No deck yet.'));
     return;
   }
-  quiz.append(el('p', turn.card.question), el('p', `Goose claims: ${turn.gooseClaim}`));
-  for (const choice of turn.choices) {
-    quiz.append(el('button', choice, () => {
-      try {
-        const r = game.submit(choice);
-        $('result').textContent =
-          `${r.correct ? 'Right' : 'Wrong'}. Answer: ${r.answer}. Pool ${r.newPool}. +${r.pointsEarned} points.`;
-      } catch (error) {
-        $('result').textContent = error.message;
-      }
-      render();
-    }));
+  const answerButton = (label, send) => el('button', label, () => {
+    try {
+      const r = send();
+      $('result').textContent =
+        `${r.correct ? 'Right' : 'Wrong'}. Answer: ${r.answer}. Pool ${r.newPool}. +${r.pointsEarned} points.`;
+    } catch (error) {
+      $('result').textContent = error.message;
+    }
+    render();
+  });
+  quiz.append(el('p', turn.card.question));
+  if (turn.type === 'flash') {
+    quiz.append(
+      el('p', `Answer: ${turn.card.answer}`),
+      answerButton('I got it', () => game.submitSelf(turn.card.id, true)),
+      answerButton('I missed it', () => game.submitSelf(turn.card.id, false)),
+    );
+  } else if (turn.type === 'tf') {
+    quiz.append(
+      el('p', `Is the answer "${turn.statement}"? Goose claims: ${turn.gooseClaim}`),
+      answerButton('True', () => game.submit(true)),
+      answerButton('False', () => game.submit(false)),
+    );
+  } else {
+    quiz.append(el('p', `Goose claims: ${turn.gooseClaim}`));
+    quiz.append(...turn.choices.map((choice) => answerButton(choice, () => game.submit(choice))));
   }
+}
+
+for (const mode of game.MODES) {
+  $('modes').append(el('button', mode, () => { game.setMode(mode); render(); }));
 }
 
 function render() {

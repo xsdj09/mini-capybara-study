@@ -33,7 +33,7 @@ test('turns have 4 different choices including the answer; goose is wrong', () =
 
 test('choices are shuffled', () => {
   const positions = new Set();
-  for (let seed = 1; seed <= 40; seed++) {
+  for (let seed = 1; seed <= 200; seed++) {
     const turn = newGame(seed * 7919).nextTurn();
     positions.add(turn.choices.indexOf(turn.card.answer));
   }

@@ -58,12 +58,11 @@ test('1. parsing', () => {
 });
 
 test('2. sample deck: every turn has 4 unique choices including the right answer', () => {
-  const answers = sampleDeck().map((c) => c.answer).sort();
   randomRuns(({ turn }) => {
     assert.equal(turn.choices.length, 4);
     assert.equal(new Set(turn.choices).size, 4);
     assert.ok(turn.choices.includes(turn.card.answer));
-    assert.deepEqual([...turn.choices].sort(), answers);
+    assert.deepEqual([...turn.choices].sort(), [turn.card.answer, ...turn.card.wrongs].sort());
   });
 });
 
@@ -193,6 +192,7 @@ test('11. a new deck, including the sample, resets everything', () => {
       owned: [],
       worn: [],
       valleyClosed: false,
+      mode: 'mc',
     });
     assert.ok(game.nextTurn());
   }

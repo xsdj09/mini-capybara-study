@@ -4,7 +4,7 @@ import { ChunkyButton } from '../shared/components/ChunkyButton'
 import { PlayIcon } from '../shared/components/PixelIcons'
 import { parseDeck, type Card } from '../shared/deck'
 // @ts-ignore: plain JavaScript module
-import { SAMPLE_TEXT } from '../../../logic/src/deck.js'
+import { DECK_HELP, FLASHCARD_PROMPT, SAMPLE_TEXT } from '../../../logic/src/deck.js'
 
 type Props = Partial<typeof args> & {
   onStart?: (cards: Card[]) => void
@@ -54,7 +54,7 @@ export default function YourCards(props: Props) {
       <main className="mx-auto w-full max-w-md px-4 pb-12 pt-4">
         <h1 className="text-2xl font-extrabold leading-tight">Your cards</h1>
         <p id="deck-help" className="mt-2 text-base leading-relaxed text-cream-dim">
-          One per line, question then answer, split by a bar. For example: Capital of Peru? | Lima
+          {DECK_HELP}
         </p>
 
         <textarea
@@ -131,6 +131,3 @@ function deckMessage({ errors, cards, message }: ReturnType<typeof parseDeck>) {
   const bad = first ? `Line ${first.line}: ${first.reason}${rest.length ? ` (and ${rest.length} more)` : ''}` : ''
   return [bad, message].filter(Boolean).join(' ') || `${cards.length} cards ready`
 }
-
-const FLASHCARD_PROMPT =
-  'Make 20 flashcards from my notes below. Write one card per line as: question | answer. Keep answers short, give every card a different answer, and add no numbering or extra text.'

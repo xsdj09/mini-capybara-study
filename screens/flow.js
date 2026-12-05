@@ -4,6 +4,7 @@ export function createFlow(api) {
   const view = { screen: 'title', turn: null, state: 'asking', selected: null, pool: null, pointsEarned: 0, text: '', message: '' };
   let valleyClosed = false;
   if (api.getState().valleyClosed) view.screen = 'closing';
+  else api.setMode('mc');
 
   function ask() {
     const turn = api.nextTurn();
@@ -15,6 +16,7 @@ export function createFlow(api) {
   }
 
   function startDeck(cards) {
+    api.setMode('mc'); // These fallback screens only draw multiple choice.
     api.start(cards);
     ask();
   }

@@ -32,7 +32,7 @@ A new Magic Patterns export would overwrite these edits. Re-apply them afterward
 - `src/shared/deck.ts`: uses the logic's parser.
 - `src/shared/art.ts`: relative `ART_BASE`.
 - `src/shared/quiz.ts`: adds `claimLine`.
-- Your Cards frame: logic's parser messages and sample deck.
+- Your Cards frame: logic's parser messages, sample deck, `DECK_HELP` and `FLASHCARD_PROMPT`.
 - Goose Question frame: long goose claims are clamped; answer buttons have vertical padding.
 - Closing frame: Gift pond is hidden unless `onGiftPond` is passed.
 - `index.html`, `vite.config.ts`, `package.json`: app entry, `base: './'`, test script, bundled font packages.

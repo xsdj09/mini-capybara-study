@@ -1,3 +1,4 @@
+import { DECK_HELP } from '../../logic/src/deck.js';
 import { el, button } from './dom.js';
 
 export function yourCardsScreen({ text, message, parseDeck, onChange, onStart, onBack }) {
@@ -22,7 +23,7 @@ export function yourCardsScreen({ text, message, parseDeck, onChange, onStart, o
 
   return el('section', {},
     el('h1', { text: 'Your Cards' }),
-    el('p', { text: 'One card per line: question | answer' }),
+    el('p', { text: DECK_HELP }),
     box, status, errors, startButton,
     button('Back', onBack, { className: 'link' }),
   );
