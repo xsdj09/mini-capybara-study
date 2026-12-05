@@ -105,7 +105,7 @@ export default function GooseQuestion(props: Props) {
             {/* Two lines reserved so the bubble keeps its size from one claim to the next */}
             <span className="block min-h-[2.75em]">
               <AnimatePresence mode="wait" initial={false}>
-                <motion.span key={bubbleText} {...swap()} className="block">
+                <motion.span key={bubbleText} {...swap()} className="line-clamp-6">
                   {bubbleText}
                 </motion.span>
               </AnimatePresence>
@@ -176,7 +176,7 @@ export default function GooseQuestion(props: Props) {
                 disabled={answered}
                 onClick={() => props.onChoose?.(choice)}
                 aria-label={answered ? `${choice}${isAnswer ? ', correct answer' : ''}${missed ? ', your pick' : ''}` : undefined}
-                className={`flex min-h-14 items-center justify-between gap-3 rounded-[var(--radius-ui)] px-5 text-left text-lg font-bold leading-snug transition-[filter,background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yuzu disabled:cursor-default ${look}`}
+                className={`flex min-h-14 items-center justify-between gap-3 rounded-[var(--radius-ui)] px-5 py-3 text-left text-lg font-bold leading-snug transition-[filter,background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yuzu disabled:cursor-default ${look}`}
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span key={`${turn.card.question}:${choice}`} {...swap(0.04 * i)}>
