@@ -123,7 +123,7 @@ export default function GooseQuestion(props: Props) {
             {/* Two lines reserved so the bubble keeps its size from one claim to the next */}
             <span className="block min-h-[2.75em]">
               <AnimatePresence mode="wait" initial={false}>
-                <motion.span key={bubbleText} {...swap()} className="block">
+                <motion.span key={bubbleText} {...swap()} className="line-clamp-4">
                   {bubbleText}
                 </motion.span>
               </AnimatePresence>
@@ -206,7 +206,7 @@ export default function GooseQuestion(props: Props) {
                 disabled={answered}
                 onClick={() => props.onChoose?.(choice)}
                 aria-label={answered ? `${choice}${isAnswer ? ', correct answer' : ''}${missed ? ', your pick' : ''}` : undefined}
-                className={`group pond-shape relative flex min-h-16 items-center justify-center px-12 py-3 text-center text-lg font-extrabold leading-snug text-ink transition-opacity duration-150 focus-visible:outline-none disabled:cursor-default ${dim}`}
+                className={`group pond-shape relative flex min-h-16 items-center justify-center px-12 py-3 ${turn.choices.length % 2 && i === turn.choices.length - 1 ? 'sm:col-span-2' : ''} text-center text-lg font-extrabold leading-snug text-ink transition-opacity duration-150 focus-visible:outline-none disabled:cursor-default ${dim}`}
               >
                 {/* Rim, then the water inside it, with a pixel glint on the surface */}
                 <span aria-hidden className={`pond-shape absolute inset-0 transition-colors duration-150 ${rim}`} />
