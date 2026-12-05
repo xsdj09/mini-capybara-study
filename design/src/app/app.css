@@ -1,0 +1,4 @@
+/* Long typed words wrap instead of running off a phone screen. */
+#root {
+  overflow-wrap: anywhere;
+}

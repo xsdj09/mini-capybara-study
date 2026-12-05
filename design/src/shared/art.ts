@@ -4,7 +4,8 @@
  * other name renders as a labeled placeholder. No art file contains text —
  * every word on screen is rendered by the UI.
  */
-export const ART_BASE = '/art/'
+// Relative to the page, so it works under any GitHub Pages sub-path. Put files in design/public/art/.
+export const ART_BASE = `${(import.meta as any).env.BASE_URL}art/`
 
 export const ART = {
   bgDay: 'bg-day.png',
