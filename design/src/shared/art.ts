@@ -4,9 +4,15 @@
  * other name renders as a labeled placeholder. No art file contains text —
  * every word on screen is rendered by the UI.
  */
+import bgDayArt from './assets/bg-day.png'
+import bgDuskArt from './assets/bg-dusk.png'
+import bgTitleArt from './assets/bg-title.png'
 import giftCrownArt from './assets/gift-crown.png'
 import giftHatArt from './assets/gift-hat.png'
 import giftNecklaceArt from './assets/gift-necklace.png'
+import gooseSheepishArt from './assets/goose-sheepish.png'
+import lilyPadArt from './assets/lily-pad.png'
+import nightStillArt from './assets/night-still.webp'
 
 // Relative to the page, so it works under any GitHub Pages sub-path. Put files in design/public/art/.
 export const ART_BASE = `${(import.meta as any).env.BASE_URL}art/`
@@ -14,6 +20,7 @@ export const ART_BASE = `${(import.meta as any).env.BASE_URL}art/`
 export const ART = {
   bgDay: 'bg-day.png',
   bgTitle: 'bg-title.png',
+  bgDusk: 'bg-dusk.png',
   bgNight: 'bg-night.png',
   capybaraCalm: 'capybara-calm.png',
   deckSample: 'deck-sample.png',
@@ -34,21 +41,24 @@ export type ArtFile = (typeof ART)[keyof typeof ART]
 /** Add a file name here once its PNG is in /art. Empty: every picture shows its placeholder. */
 export const ART_AVAILABLE: string[] = []
 
-/** Art that is already hosted: the file name maps straight to its uploaded image. */
 /** Art drawn on a magenta screen: the screen is keyed out wherever it is shown. */
 export const ART_CHROMA: string[] = ['goose-sheepish.png', 'lily-pad.png']
 
-export const ART_HOSTED: Partial<Record<string, string>> = {
+/** Art bundled with the app, so nothing is requested from other sites. */
+export const ART_BUNDLED: Partial<Record<string, string>> = {
   // Gifts, magenta screen already keyed out and cropped to the drawing.
   'gift-hat.png': giftHatArt,
   'gift-scarf.png': giftNecklaceArt,
   'gift-crown.png': giftCrownArt,
-  'bg-day.png':
-    'https://cdn.magicpatterns.com/uploads/sCG7hH4HWiUf7VuDZ4c2jX/northstar_Nano_Banana_2.1_2026-12-05_19-33-27.png',
-  'bg-title.png': 'https://cdn.magicpatterns.com/uploads/g6L6PFnQK7kCDmESSCa3Et/image.png',
-  'goose-sheepish.png':
-    'https://cdn.magicpatterns.com/uploads/a3eZDZu3DkKtqeMpKeucfw/Copy_of_northstar_Nano_Banana_2.1_2026-12-05_19-27-28.png',
-  'lily-pad.png': 'https://cdn.magicpatterns.com/uploads/kiX24SszN1j8ARp73A9Qp8/lilypad.png',
-  'capybara-idle.mp4':
-    'https://cdn.magicpatterns.com/uploads/eJX4us8eH7VgHmjrSd48S2/northstar_Kling%204.0_2026-12-05_18-45-40.mp4',
+  'bg-day.png': bgDayArt,
+  'bg-dusk.png': bgDuskArt,
+  'bg-night.png': nightStillArt,
+  'bg-title.png': bgTitleArt,
+  'goose-sheepish.png': gooseSheepishArt,
+  'lily-pad.png': lilyPadArt,
+}
+
+/** Where a picture loads from, or null when there is no image for it. */
+export function artSrc(file: string): string | null {
+  return ART_BUNDLED[file] ?? (ART_AVAILABLE.includes(file) ? `${ART_BASE}${file}` : null)
 }

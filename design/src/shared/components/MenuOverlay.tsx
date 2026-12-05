@@ -23,6 +23,7 @@ type Props = {
 export function MenuOverlay({ open, onClose, onSelectMode, onSelectPlace, onGiftPond }: Props) {
   const reduceMotion = useReducedMotion()
   const [copied, setCopied] = useState(false)
+  const [manual, setManual] = useState(false)
 
   useEffect(() => {
     if (!copied) return
@@ -32,11 +33,11 @@ export function MenuOverlay({ open, onClose, onSelectMode, onSelectPlace, onGift
 
   const copyPrompt = async () => {
     try {
-      await navigator.clipboard?.writeText(FLASHCARD_PROMPT)
+      await navigator.clipboard.writeText(FLASHCARD_PROMPT)
+      setCopied(true)
     } catch {
-      /* clipboard can be blocked in previews; still confirm so the flow reads */
+      setManual(true) // Clipboard blocked: show the text to copy by hand.
     }
-    setCopied(true)
   }
 
   return (
@@ -98,6 +99,16 @@ export function MenuOverlay({ open, onClose, onSelectMode, onSelectPlace, onGift
                 </span>
               </span>
             </button>
+            {manual && (
+              <textarea
+                readOnly
+                aria-label="Flashcard prompt"
+                value={FLASHCARD_PROMPT}
+                rows={8}
+                onFocus={(e) => e.target.select()}
+                className="mt-3 w-full rounded-[var(--radius-ui)] bg-pine px-4 py-3 text-base text-cream"
+              />
+            )}
           </main>
 
           <footer className="mx-auto w-full max-w-md px-4 pb-6">

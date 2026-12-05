@@ -19,7 +19,7 @@ type Props = Partial<typeof args> & {
 const EASE = [0.23, 1, 0.32, 1] as const
 
 export default function Flashcards(props: Props) {
-  const { card, state, points, pools, pool, setNumber, allMastered } = { ...args, ...props } as typeof args & {
+  const { card, state, points, pools, pool, setNumber, allMastered, rated, pointsEarned } = { ...args, ...props } as typeof args & {
     pools: Pools
   }
   const reduceMotion = useReducedMotion()
@@ -98,10 +98,10 @@ export default function Flashcards(props: Props) {
               <div className="mt-6 grid min-h-16 grid-cols-2 gap-3">
                 {flipped ? (
                   <>
-                    <ChunkyButton variant="secondary" onClick={() => props.onRate?.(false)} className="!min-h-16 w-full">
+                    <ChunkyButton variant="secondary" disabled={rated} onClick={() => props.onRate?.(false)} className="!min-h-16 w-full">
                       Not yet
                     </ChunkyButton>
-                    <ChunkyButton onClick={() => props.onRate?.(true)} className="w-full">
+                    <ChunkyButton disabled={rated} onClick={() => props.onRate?.(true)} className="w-full">
                       Got it
                     </ChunkyButton>
                   </>
@@ -111,8 +111,14 @@ export default function Flashcards(props: Props) {
                   </ChunkyButton>
                 )}
               </div>
-              <p className="mt-3 text-center text-sm text-cream-dim">
-                {flipped ? 'Got it moves the card up a pool and earns 10 points' : 'Tap flip when you have your answer'}
+              <p role="status" className="mt-3 text-center text-sm text-cream-dim">
+                {rated && pointsEarned > 0 ? (
+                  <span className="font-arcade text-base text-yuzu">+{pointsEarned} points</span>
+                ) : flipped ? (
+                  'Got it moves the card up a pool'
+                ) : (
+                  'Tap flip when you have your answer'
+                )}
               </p>
             </motion.div>
           )}
@@ -128,6 +134,8 @@ export const args = {
   pool: 1,
   setNumber: 1,
   allMastered: false,
+  rated: false,
+  pointsEarned: 0,
   pools: { cold: 6, warm: 0, hot: 0 },
   card: { question: 'Which planet is the red planet?', answer: 'Mars' },
 }

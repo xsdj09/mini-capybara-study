@@ -7,6 +7,7 @@ import { ArtImage } from '../shared/components/ArtImage'
 import { CapybaraMascot } from '../shared/components/CapybaraMascot'
 import { ChromaKeyVideo } from '../shared/components/ChromaKeyVideo'
 import { GooseMascot } from '../shared/components/GooseMascot'
+import capybaraHappy from '../shared/assets/capybara-happy.mp4'
 import { ChunkyButton } from '../shared/components/ChunkyButton'
 import { IconButton } from '../shared/components/IconButton'
 import { CheckIcon, CrossIcon, MenuIcon, PlayIcon } from '../shared/components/PixelIcons'
@@ -140,7 +141,7 @@ export default function GooseQuestion(props: Props) {
               {correct ? (
                 // Shot on a pink screen: the screen is keyed out live so the valley shows through.
                 <ChromaKeyVideo
-                  src={CAPYBARA_HAPPY_VIDEO}
+                  src={capybaraHappy}
                   keyColor="auto"
                   scale={0.5}
                   label="Happy capybara"
@@ -294,10 +295,6 @@ export const argTypes = {
   fromPool: { control: 'radio', options: [1, 2, 3] },
   pool: { control: 'radio', options: [1, 2, 3] },
 }
-
-/** The happy capybara, celebrating on a pink screen. */
-const CAPYBARA_HAPPY_VIDEO =
-  'https://cdn.magicpatterns.com/uploads/iwAMywPGiCbfkCddKgVisP/Copy%20of%20northstar_Kling%204.0_2026-12-05_19-41-40.mp4'
 
 /** What the goose says after a right answer, in turn. */
 const RIGHT_LINES = [

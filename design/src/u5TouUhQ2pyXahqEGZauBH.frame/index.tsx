@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 
-import { ART } from '../shared/art'
+import { ART, artSrc } from '../shared/art'
 import gooseStill from '../shared/assets/goose-still.png'
-import nightStill from '../shared/assets/night-still.webp'
-import valleyDay from '../shared/assets/valley-day.png'
 import { ArtImage } from '../shared/components/ArtImage'
 import { ChunkyButton } from '../shared/components/ChunkyButton'
+// @ts-ignore: plain JavaScript module
+import { loadSky, pickSky, saveSky } from '../shared/sky.js'
 
 type Props = Partial<typeof args> & {
   onSave?: () => void
@@ -19,10 +19,20 @@ const EASE = [0.23, 1, 0.32, 1] as const
 export default function YourGoose(props: Props) {
   const { worn, owned, cardsLearned, points, date, sky: skyArg } = { ...args, ...props }
   const reduceMotion = !!useReducedMotion()
-  // The card's backdrop, picked on the slider under it. Follows the control when it changes.
-  const [sky, setSky] = useState<Sky>(skyArg as Sky)
-  useEffect(() => setSky(skyArg as Sky), [skyArg])
-  const skyIndex = SKIES.findIndex((s) => s.id === sky)
+  // The card's backdrop, picked on the slider under it and remembered on this device.
+  const [chosen, setChosen] = useState<string>(() => loadSky() ?? skyArg)
+  // Backdrops whose image would not load; they are no longer offered.
+  const [broken, setBroken] = useState<string[]>([])
+  const skies = SKIES.flatMap((s) => {
+    const src = artSrc(s.file)
+    return src && !broken.includes(s.id) ? [{ ...s, src }] : []
+  })
+  const sky: string = pickSky(chosen, skies.map((s) => s.id))
+  const skyIndex = skies.findIndex((s) => s.id === sky)
+  const setSky = (id: string) => {
+    setChosen(id)
+    saveSky(id)
+  }
   // Only gifts the player owns can be worn.
   const wearing = (id: string) => worn.includes(id) && owned.includes(id)
   const gifts = owned.length
@@ -38,10 +48,13 @@ export default function YourGoose(props: Props) {
         className="relative isolate flex h-[460px] w-full max-w-[340px] flex-col border-[3px] border-yuzu bg-ink shadow-[0_6px_0_0_#0b1511]"
       >
         {/* The valley at the chosen time of day, kept quiet so the goose leads; crossfades on change */}
-        {SKIES.map((s) => (
+        {skies.map((s) => (
           <img
             key={s.id}
             src={s.src}
+            data-sky={s.id}
+            data-shown={s.id === sky}
+            onError={() => setBroken((b) => [...b, s.id])}
             alt=""
             aria-hidden
             draggable={false}
@@ -135,7 +148,7 @@ export default function YourGoose(props: Props) {
 
       {/* Outside the card: not part of the image */}
       <div className="flex w-full max-w-[340px] flex-col gap-4">
-        <div>
+        {skies.length > 1 && <div>
           <label htmlFor="goose-sky" className="block text-sm font-bold text-cream-dim">
             Backdrop
           </label>
@@ -143,16 +156,16 @@ export default function YourGoose(props: Props) {
             id="goose-sky"
             type="range"
             min={0}
-            max={SKIES.length - 1}
+            max={skies.length - 1}
             step={1}
             value={skyIndex}
-            aria-valuetext={SKIES[skyIndex]?.name}
-            onChange={(e) => setSky(SKIES[Number(e.target.value)].id)}
+            aria-valuetext={skies[skyIndex]?.name}
+            onChange={(e) => setSky(skies[Number(e.target.value)].id)}
             className="mt-2 h-8 w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yuzu [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-ink [&::-moz-range-thumb]:bg-yuzu [&::-moz-range-track]:h-2 [&::-moz-range-track]:bg-pine [&::-webkit-slider-runnable-track]:h-2 [&::-webkit-slider-runnable-track]:bg-pine [&::-webkit-slider-thumb]:-mt-2 [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-ink [&::-webkit-slider-thumb]:bg-yuzu"
           />
           {/* Stop names, each under its notch: first left, middle centred, last right */}
           <div className="mt-1 flex justify-between">
-            {SKIES.map((s) => (
+            {skies.map((s) => (
               <button
                 key={s.id}
                 type="button"
@@ -164,15 +177,21 @@ export default function YourGoose(props: Props) {
               </button>
             ))}
           </div>
-        </div>
-        <div className="flex gap-3">
-          <ChunkyButton onClick={props.onSave} className="flex-1 !px-4">
-            Save image
-          </ChunkyButton>
-          <ChunkyButton variant="secondary" onClick={props.onShare} className="min-h-16">
-            Share
-          </ChunkyButton>
-        </div>
+        </div>}
+        {(props.onSave || props.onShare) && (
+          <div className="flex gap-3">
+            {props.onSave && (
+              <ChunkyButton onClick={props.onSave} className="flex-1 !px-4">
+                Save image
+              </ChunkyButton>
+            )}
+            {props.onShare && (
+              <ChunkyButton variant="secondary" onClick={props.onShare} className="min-h-16">
+                Share
+              </ChunkyButton>
+            )}
+          </div>
+        )}
         <button
           type="button"
           onClick={props.onBack}
@@ -203,18 +222,11 @@ export const argTypes = {
   sky: { control: 'radio', options: ['day', 'dusk', 'night'] },
 }
 
-type Sky = 'day' | 'dusk' | 'night'
-
 /** The three backdrops, in slider order. `position` keeps each scene's valley in view inside the tall card. */
-const SKIES: { id: Sky; name: string; src: string; position: string }[] = [
-  { id: 'day', name: 'Day', src: valleyDay, position: 'object-center' },
-  {
-    id: 'dusk',
-    name: 'Dusk',
-    src: 'https://cdn.magicpatterns.com/uploads/jYsL24sq7cagjpAK4dQWyv/image.png',
-    position: 'object-[50%_45%]',
-  },
-  { id: 'night', name: 'Night', src: nightStill, position: 'object-center' },
+const SKIES = [
+  { id: 'day', name: 'Day', file: ART.bgDay, position: 'object-center' },
+  { id: 'dusk', name: 'Dusk', file: ART.bgDusk, position: 'object-[50%_45%]' },
+  { id: 'night', name: 'Night', file: ART.bgNight, position: 'object-center' },
 ]
 
 /** The Bean Necklace loop: its hole is wider than the neck, its top passes behind the neck at the throat

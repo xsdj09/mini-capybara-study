@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 
-import { ART, ART_AVAILABLE, ART_BASE, ART_HOSTED } from '../art'
+import { ART, artSrc } from '../art'
 import capyStill from '../assets/capybara-idle-still.png'
 import capyAnimated from '../assets/capybara-idle.webp'
 
@@ -75,8 +75,7 @@ export function CapybaraMascot({ thinking = false, className = 'w-32', label = '
   const [videoFailed, setVideoFailed] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
 
-  const hosted = ART_HOSTED[ART.capybaraIdle]
-  const src = hosted ?? (ART_AVAILABLE.includes(ART.capybaraIdle) ? `${ART_BASE}${ART.capybaraIdle}` : null)
+  const src = artSrc(ART.capybaraIdle)
   const showVideo = !!src && !videoFailed
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // True once the sand background is being cut out; until then (or if the browser blocks it) the card shows.

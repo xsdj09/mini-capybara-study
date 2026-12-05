@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 
-import { ART_AVAILABLE, ART_BASE, ART_CHROMA, ART_HOSTED } from '../art'
+import { ART_CHROMA, artSrc } from '../art'
 import { ChromaKeyImage } from './ChromaKeyImage'
 
 type Props = {
@@ -20,10 +20,9 @@ type Props = {
 export function ArtImage({ file, label, className = '', placeholderClassName = '' }: Props) {
   const [failed, setFailed] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const hosted = ART_HOSTED[file]
-  const available = !!hosted || ART_AVAILABLE.includes(file)
+  const src = artSrc(file)
 
-  if (!available || failed) {
+  if (!src || failed) {
     return (
       <div
         role="img"
@@ -37,12 +36,12 @@ export function ArtImage({ file, label, className = '', placeholderClassName = '
   }
 
   if (ART_CHROMA.includes(file)) {
-    return <ChromaKeyImage src={hosted ?? `${ART_BASE}${file}`} alt={label} className={className} />
+    return <ChromaKeyImage src={src} alt={label} className={className} />
   }
 
   return (
     <img
-      src={hosted ?? `${ART_BASE}${file}`}
+      src={src}
       alt={label}
       draggable={false}
       onLoad={() => setLoaded(true)}

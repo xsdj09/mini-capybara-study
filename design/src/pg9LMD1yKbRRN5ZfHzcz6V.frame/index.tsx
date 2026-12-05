@@ -1,6 +1,7 @@
 import React from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 
+import poolsArt from '../shared/assets/pools-valley.webp'
 import { riseIn } from '../shared/components/Pools'
 import type { Pools as PoolCounts } from '../shared/quiz'
 
@@ -23,7 +24,7 @@ export default function Pools(props: Props) {
     <div className="relative isolate flex h-full min-h-[640px] flex-col overflow-hidden bg-ink text-cream">
       {/* The same valley, dimmed, fills whatever the tall art leaves on wide screens */}
       <img
-        src={POOLS_ART}
+        src={poolsArt}
         alt=""
         aria-hidden
         className="absolute inset-0 -z-20 h-full w-full scale-110 object-cover opacity-40 blur-md"
@@ -32,7 +33,7 @@ export default function Pools(props: Props) {
       {/* The three stacked pools, kept at the art's own shape so each label stays on its water */}
       <div className="absolute inset-y-0 left-1/2 -z-10 aspect-[768/1376] h-full -translate-x-1/2">
         <img
-          src={POOLS_ART}
+          src={poolsArt}
           alt="Three hot spring pools stacked down a valley: a gold pool at the top, a blue pool below it, a green pool at the bottom"
           className="h-full w-full object-cover [image-rendering:pixelated]"
         />
@@ -51,7 +52,7 @@ export default function Pools(props: Props) {
                     Pool {r.n} <span className="font-bold text-cream-dim">· {r.label}</span>
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-1" aria-hidden>
-                    {Array.from({ length: r.count }).map((_, k) => (
+                    {Array.from({ length: Math.min(r.count, 20) }).map((_, k) => (
                       <span key={k} className={`h-2.5 w-2.5 ${r.tile}`} />
                     ))}
                     {r.count === 0 && <span className="h-2.5 w-2.5 border-2 border-cream-dim" />}
@@ -101,4 +102,3 @@ export const argTypes = {
   points: { control: 'number' },
 }
 
-const POOLS_ART = 'https://cdn.magicpatterns.com/uploads/72NuBME7qoHYTNtjJfM8L8/adfasdfafd.webp'

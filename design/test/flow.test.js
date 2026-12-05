@@ -1,19 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFlow } from '../src/app/flow.js';
+import { sampleDeck } from '../../logic/src/index.js';
 import { setup } from './helpers.js';
 
 const right = (flow) => flow.choose(flow.view.turn.card.answer);
 const wrong = (flow) => flow.choose(flow.view.turn.gooseClaim);
+/** PLAY → pick a mode → the sample deck → Start. */
+const begin = (flow, mode = 'mc') => {
+  flow.chooseDeck();
+  flow.chooseMode(mode);
+  flow.startCards(sampleDeck());
+};
 /** Answer a question of any type. */
 const play = (flow, ok) => {
   const { turn } = flow.view;
-  if (turn.type === 'flash') flow.selfGrade(ok);
+  if (turn.type === 'flash') { flow.flip(); flow.rate(ok); }
   else (ok ? right : wrong)(flow);
 };
 
 function finish(flow) {
-  flow.play();
+  begin(flow);
   for (let i = 0; i < 8; i++) {
     right(flow);
     assert.equal(flow.view.screen, 'goose'); // Closing waits for onNext.
@@ -21,26 +28,30 @@ function finish(flow) {
   }
 }
 
-test('PLAY starts the sample deck, wiping saved progress', () => {
+test('PLAY asks for a mode, and starting a deck wipes saved progress', () => {
   const { api } = setup();
   const flow = createFlow(api);
   finish(flow);
-  api.buy('hat');
-  flow.newDeck();
-  flow.play();
-  assert.equal(flow.view.screen, 'goose');
+  flow.chooseDeck();
+  assert.deepEqual([flow.view.screen, flow.stats().points], ['mode', 80]); // Nothing erased yet.
+  flow.chooseMode('flash');
+  assert.equal(flow.view.screen, 'cards');
+  flow.startCards(api.sampleDeck());
+  assert.deepEqual([flow.view.screen, flow.view.turn.type], ['goose', 'flash']);
   assert.deepEqual([api.getState().points, api.getState().owned, api.getState().valleyClosed], [0, [], false]);
 });
 
-test('Your Cards, Privacy and Back', () => {
+test('Choose mode, Your Cards, Privacy and Back', () => {
   const flow = createFlow(setup().api);
-  flow.useOwn();
-  assert.equal(flow.view.screen, 'cards');
+  flow.chooseDeck();
+  flow.chooseMode('mc');
   flow.openPrivacy();
   assert.equal(flow.view.privacy, true);
   flow.closePrivacy();
   assert.deepEqual([flow.view.screen, flow.view.privacy], ['cards', false]);
-  flow.back();
+  flow.backToMode();
+  assert.equal(flow.view.screen, 'mode');
+  flow.backToTitle();
   assert.equal(flow.view.screen, 'title');
 });
 
@@ -54,7 +65,7 @@ test('typed cards start a game', () => {
 
 test('Goose props: pools, fromPool, pool and pointsEarned', () => {
   const flow = createFlow(setup().api);
-  flow.play();
+  begin(flow);
   assert.deepEqual(flow.stats().pools, { cold: 4, warm: 0, hot: 0 });
   const id = flow.view.turn.card.id;
   right(flow);
@@ -75,7 +86,7 @@ test('Goose props: pools, fromPool, pool and pointsEarned', () => {
 
 test("state is only asking, correct or wrong; double taps are ignored", () => {
   const flow = createFlow(setup().api);
-  flow.play();
+  begin(flow);
   const seen = new Set();
   for (let i = 0; i < 200 && flow.view.screen === 'goose'; i++) {
     seen.add(flow.view.state);
@@ -92,7 +103,7 @@ test("state is only asking, correct or wrong; double taps are ignored", () => {
 
 test('the menu opens and closes without disturbing the question', () => {
   const flow = createFlow(setup().api);
-  flow.play();
+  begin(flow);
   const { turn } = flow.view;
   flow.openMenu();
   assert.deepEqual([flow.view.menu, flow.view.screen], [true, 'goose']);
@@ -128,7 +139,8 @@ test('a STUDY tile in the quiz switches mode and keeps the deck, progress and ca
   flow.pickMode('flash');
   assert.deepEqual([flow.view.turn.type, flow.view.turn.card.id, flow.view.state], ['flash', id, 'asking']);
   assert.deepEqual([api.getState().cards[0].question, flow.stats().points], ['q1', 10]);
-  flow.selfGrade(false);
+  flow.flip();
+  flow.rate(false);
   assert.deepEqual([flow.view.state, flow.view.pool], ['wrong', 1]);
   flow.pickMode('mc'); // Chosen while feedback is showing: moves on to the next question.
   assert.deepEqual([flow.view.turn.type, flow.view.state], ['mc', 'asking']);
@@ -137,7 +149,7 @@ test('a STUDY tile in the quiz switches mode and keeps the deck, progress and ca
 
 test('switching mode on the very last answer goes to Closing', () => {
   const flow = createFlow(setup().api);
-  flow.play();
+  begin(flow);
   for (let i = 0; i < 7; i++) { right(flow); flow.next(); }
   right(flow);
   flow.pickMode('flash');
@@ -155,7 +167,7 @@ test('true/false and mix are never offered', () => {
     assert.equal(flow.mode(), 'mc');
     flow.pickMode(cut);
     assert.deepEqual([flow.mode(), flow.view.screen], ['mc', 'title']);
-    flow.play();
+    begin(flow);
     assert.equal(flow.view.turn.type, 'mc');
     // Set behind the app's back (another tab running the old build).
     setup({ storage }).api.setMode(cut);
@@ -165,30 +177,82 @@ test('true/false and mix are never offered', () => {
   }
 });
 
-test('New Deck from the menu opens Your Cards without erasing', () => {
+test('New Deck from the menu asks for a mode without erasing', () => {
   const flow = createFlow(setup().api);
-  flow.play();
+  begin(flow);
   right(flow);
   flow.openMenu();
-  flow.useOwn();
-  assert.deepEqual([flow.view.screen, flow.view.menu, flow.stats().points], ['cards', false, 10]);
+  flow.chooseDeck();
+  assert.deepEqual([flow.view.screen, flow.view.menu, flow.stats().points], ['mode', false, 10]);
 });
 
-test('a closed valley loads on Closing; New deck goes to Title without erasing', () => {
+test('a closed valley loads on Closing; New deck and Exit erase nothing', () => {
   const { api, storage } = setup();
   finish(createFlow(api));
   const flow = createFlow(setup({ storage }).api);
   assert.equal(flow.view.screen, 'closing');
   assert.deepEqual([flow.stats().learned, flow.stats().points], [4, 80]);
-  flow.newDeck();
-  assert.equal(flow.view.screen, 'title');
+  flow.chooseDeck();
+  assert.equal(flow.view.screen, 'mode');
+  flow.backToTitle();
   assert.equal(flow.stats().points, 80);
+});
+
+test('Keep playing restarts the same deck as a new game', () => {
+  const { api } = setup();
+  const flow = createFlow(api);
+  flow.startCards(api.parseDeck('q1|a|x\nq2|b\nq3|c\nq4|d').cards);
+  for (let i = 0; i < 8; i++) { right(flow); flow.next(); }
+  assert.equal(flow.view.screen, 'closing');
+  flow.keepPlaying();
+  assert.deepEqual([flow.view.screen, flow.stats().points, flow.stats().pools.cold], ['goose', 0, 4]);
+  assert.deepEqual([api.getState().cards[0].question, api.getState().cards[0].wrongs], ['q1', ['x']]);
+});
+
+test('Gift Pond buys at the logic prices, wears the gift, and goes back where it came from', () => {
+  const { api } = setup();
+  const flow = createFlow(api);
+  finish(flow);
+  flow.openGifts();
+  flow.buy('crown');
+  assert.deepEqual([api.getState().points, api.getState().owned, api.getState().worn], [0, ['crown'], ['crown']]);
+  flow.buy('crown'); // Already owned: stays on.
+  flow.buy('hat'); // Too dear.
+  assert.deepEqual([api.getState().owned, api.getState().worn], [['crown'], ['crown']]);
+  flow.openGoose();
+  assert.equal(flow.view.screen, 'myGoose');
+  flow.closeGoose();
+  flow.leave();
+  assert.equal(flow.view.screen, 'closing');
+});
+
+test('Pools from the quiz menu returns to the same question with the menu open', () => {
+  const flow = createFlow(setup().api);
+  begin(flow);
+  const { turn } = flow.view;
+  flow.openMenu();
+  flow.openPools();
+  assert.equal(flow.view.screen, 'pools');
+  flow.leave();
+  assert.deepEqual([flow.view.screen, flow.view.menu, flow.view.turn], ['goose', true, turn]);
+});
+
+test('a flashcard cannot be rated before it is flipped, and the next one starts face down', () => {
+  const flow = createFlow(setup().api);
+  begin(flow, 'flash');
+  flow.rate(true);
+  assert.equal(flow.view.state, 'asking');
+  flow.flip();
+  flow.rate(true);
+  assert.deepEqual([flow.view.state, flow.view.pointsEarned], ['correct', 10]);
+  flow.next();
+  assert.equal(flow.view.flipped, false);
 });
 
 test('a question left over from yesterday is replaced', () => {
   let time = new Date(2026, 11, 5, 23, 59);
   const flow = createFlow(setup({ now: () => time }).api);
-  flow.play();
+  begin(flow);
   time = new Date(2026, 11, 6, 0, 1);
   flow.stats();
   right(flow);

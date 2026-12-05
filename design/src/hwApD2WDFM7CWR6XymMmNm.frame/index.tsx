@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 
 import nightStill from '../shared/assets/night-still.webp'
+import nightLoop from '../shared/assets/night-loop.mp4'
 import { ChunkyButton } from '../shared/components/ChunkyButton'
 
 type Props = Partial<typeof args> & {
@@ -33,7 +34,7 @@ export default function ClosingScreen(props: Props) {
       <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${nightStill}")` }}>
         {playVideo ? (
           <video
-            src={NIGHT_LOOP}
+            src={nightLoop}
             poster={nightStill}
             autoPlay
             muted
@@ -70,7 +71,9 @@ export default function ClosingScreen(props: Props) {
         <ChunkyButton onClick={props.onKeepPlaying} className="w-full">
           Keep playing
         </ChunkyButton>
-        <p className="-mt-1 text-center text-sm text-cream-dim">Starts the deck again from pool 1</p>
+        <p className="-mt-1 text-center text-sm text-cream-dim">
+          Starts the deck again from pool 1. Points and gifts reset.
+        </p>
         <div className="grid grid-cols-3 gap-3">
           <ChunkyButton variant="secondary" onClick={props.onGiftPond} className="!min-h-12 !px-2 !text-sm">
             Gift pond
@@ -86,10 +89,6 @@ export default function ClosingScreen(props: Props) {
     </div>
   )
 }
-
-/** The valley at night: a 716 × 1284 portrait loop, cropped to fill whatever shape the screen is. */
-const NIGHT_LOOP =
-  'https://cdn.magicpatterns.com/uploads/fvW7uSp8f1hfcrh8rsMZCe/northstar_Kling%204.0_2026-12-05_19-54-30.mp4'
 
 export const args = {
   learned: 4,
