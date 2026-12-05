@@ -6,7 +6,7 @@ export const UI_MODES = ['mc', 'flash'];
 export function createFlow(api) {
   const view = {
     screen: 'title', returnTo: 'title', privacy: false, menu: false, asked: 0,
-    turn: null, state: 'asking', selected: '', flipped: false,
+    turn: null, afterMode: 'cards', state: 'asking', selected: '', flipped: false,
     pool: 1, fromPool: 1, pointsEarned: 0, rightCount: 0, wrongCount: 0,
   };
   let valleyClosed = false;
@@ -91,9 +91,9 @@ export function createFlow(api) {
     view.screen = screen;
   }
 
-  /** Choose multiple choice or flashcards before typing cards. */
-  function chooseDeck() {
-    Object.assign(view, { screen: 'mode', privacy: false, menu: false });
+  /** The mode choice, and what picking one leads to: the sample game, or Your Cards. */
+  function askMode(afterMode) {
+    Object.assign(view, { screen: 'mode', afterMode, privacy: false, menu: false });
   }
 
   return {
@@ -105,12 +105,15 @@ export function createFlow(api) {
     mode: () => api.getState().mode,
     openMenu: () => { view.menu = true; },
     closeMenu: () => { view.menu = false; },
-    /** PLAY and New deck. Nothing is erased until a deck is started. */
-    chooseDeck,
+    /** PLAY: pick a mode, then a fresh sample game. */
+    play: () => askMode('sample'),
+    /** New deck: pick a mode, then type cards. Nothing is erased until a deck is started. */
+    newDeck: () => askMode('cards'),
     chooseMode: (mode) => {
       if (!UI_MODES.includes(mode)) return;
       api.setMode(mode);
-      view.screen = 'cards';
+      if (view.afterMode === 'sample') startCards(api.sampleDeck());
+      else view.screen = 'cards';
     },
     backToTitle: () => { Object.assign(view, { screen: 'title', menu: false }); },
     backToMode: () => { view.screen = 'mode'; },

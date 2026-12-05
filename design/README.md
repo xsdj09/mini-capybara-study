@@ -19,7 +19,7 @@ admin access must set the repo's **Settings → Pages → Source** to **GitHub A
 
 - `src/app/flow.js` decides which screen shows and calls the logic.
 - `src/app/App.tsx` passes props to the frames. Pass every prop: a missing one shows the frame's demo value.
-- PLAY → mode choice → Your Cards → quiz. Starting a deck is always a fresh game.
+- PLAY → mode choice → a fresh sample game. New deck (menu or Closing) → mode choice → Your Cards.
 - Quiz screens move on by themselves (0.9 s after a right answer, 1.75 s after a miss; held while the menu
   is open). The end-of-set `pools` state of the quiz frames is never used.
 - The app offers only multiple choice and flashcards (`UI_MODES` in `flow.js`).

@@ -1,16 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFlow } from '../src/app/flow.js';
-import { sampleDeck } from '../../logic/src/index.js';
 import { setup } from './helpers.js';
 
 const right = (flow) => flow.choose(flow.view.turn.card.answer);
 const wrong = (flow) => flow.choose(flow.view.turn.gooseClaim);
-/** PLAY → pick a mode → the sample deck → Start. */
+/** PLAY → pick a mode → the sample game. */
 const begin = (flow, mode = 'mc') => {
-  flow.chooseDeck();
+  flow.play();
   flow.chooseMode(mode);
-  flow.startCards(sampleDeck());
 };
 /** Answer a question of any type. */
 const play = (flow, ok) => {
@@ -28,22 +26,21 @@ function finish(flow) {
   }
 }
 
-test('PLAY asks for a mode, and starting a deck wipes saved progress', () => {
+test('PLAY asks for a mode, then starts a fresh sample game', () => {
   const { api } = setup();
   const flow = createFlow(api);
   finish(flow);
-  flow.chooseDeck();
-  assert.deepEqual([flow.view.screen, flow.stats().points], ['mode', 80]); // Nothing erased yet.
+  api.buy('hat');
+  flow.play();
+  assert.deepEqual([flow.view.screen, flow.stats().points], ['mode', 40]); // Nothing erased yet.
   flow.chooseMode('flash');
-  assert.equal(flow.view.screen, 'cards');
-  flow.startCards(api.sampleDeck());
   assert.deepEqual([flow.view.screen, flow.view.turn.type], ['goose', 'flash']);
   assert.deepEqual([api.getState().points, api.getState().owned, api.getState().valleyClosed], [0, [], false]);
 });
 
-test('Choose mode, Your Cards, Privacy and Back', () => {
+test('New deck: Choose mode, Your Cards, Privacy and Back', () => {
   const flow = createFlow(setup().api);
-  flow.chooseDeck();
+  flow.newDeck();
   flow.chooseMode('mc');
   flow.openPrivacy();
   assert.equal(flow.view.privacy, true);
@@ -51,6 +48,8 @@ test('Choose mode, Your Cards, Privacy and Back', () => {
   assert.deepEqual([flow.view.screen, flow.view.privacy], ['cards', false]);
   flow.backToMode();
   assert.equal(flow.view.screen, 'mode');
+  flow.chooseMode('flash'); // Still headed for Your Cards.
+  assert.equal(flow.view.screen, 'cards');
   flow.backToTitle();
   assert.equal(flow.view.screen, 'title');
 });
@@ -182,7 +181,7 @@ test('New Deck from the menu asks for a mode without erasing', () => {
   begin(flow);
   right(flow);
   flow.openMenu();
-  flow.chooseDeck();
+  flow.newDeck();
   assert.deepEqual([flow.view.screen, flow.view.menu, flow.stats().points], ['mode', false, 10]);
 });
 
@@ -192,7 +191,7 @@ test('a closed valley loads on Closing; New deck and Exit erase nothing', () => 
   const flow = createFlow(setup({ storage }).api);
   assert.equal(flow.view.screen, 'closing');
   assert.deepEqual([flow.stats().learned, flow.stats().points], [4, 80]);
-  flow.chooseDeck();
+  flow.newDeck();
   assert.equal(flow.view.screen, 'mode');
   flow.backToTitle();
   assert.equal(flow.stats().points, 80);

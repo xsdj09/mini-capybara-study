@@ -67,7 +67,7 @@ export default function App() {
     onSelectMode: (mode: MenuMode) => act(flow.pickMode)(modeFor(mode)),
     onSelectPlace: (place: ValleyPlace) => {
       if (place === 'pools') act(flow.openPools)()
-      if (place === 'newDeck') act(flow.chooseDeck)()
+      if (place === 'newDeck') act(flow.newDeck)()
     },
     onGiftPond: act(flow.openGifts),
   }
@@ -147,7 +147,7 @@ export default function App() {
         points={points}
         onKeepPlaying={act(flow.keepPlaying)}
         onGiftPond={act(flow.openGifts)}
-        onNewDeck={act(flow.chooseDeck)}
+        onNewDeck={act(flow.newDeck)}
         onExit={act(flow.backToTitle)}
       />
     )
@@ -193,7 +193,7 @@ export default function App() {
     <div className="h-full">
       <TitleScreen
         menuOpen={view.menu}
-        onPlay={act(flow.chooseDeck)}
+        onPlay={act(flow.play)}
         onOpenMenu={act(flow.openMenu)}
         onCloseMenu={act(flow.closeMenu)}
         {...menu}
