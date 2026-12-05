@@ -3,8 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { ChunkyButton } from '../shared/components/ChunkyButton'
 import { PlayIcon } from '../shared/components/PixelIcons'
 import { parseDeck, type Card } from '../shared/deck'
-// @ts-ignore: plain JavaScript module
-import { DECK_HELP, FLASHCARD_PROMPT, SAMPLE_TEXT } from '../../../logic/src/deck.js'
+import { FLASHCARD_PROMPT } from '../shared/prompt'
 
 type Props = Partial<typeof args> & {
   onStart?: (cards: Card[]) => void
@@ -14,7 +13,7 @@ type Props = Partial<typeof args> & {
 }
 
 export default function YourCards(props: Props) {
-  const { deckText } = { ...args, ...props }
+  const { deckText, minAnswers, mode } = { ...args, ...props }
   const [text, setText] = useState(deckText)
   const [copied, setCopied] = useState(false)
 
@@ -26,8 +25,9 @@ export default function YourCards(props: Props) {
   }, [copied])
 
   const deck = parseDeck(text)
-  const ready = deck.ok && deck.badLines === 0
-  const message = deckMessage(deck)
+  const missing = Math.max(0, minAnswers - deck.distinctAnswers)
+  const ready = missing === 0 && deck.badLines === 0
+  const message = deckMessage(deck.cards.length, deck.badLines, missing, minAnswers)
 
   const copyPrompt = async () => {
     try {
@@ -52,9 +52,18 @@ export default function YourCards(props: Props) {
 
       {/* The deck: one job, paste cards and start */}
       <main className="mx-auto w-full max-w-md px-4 pb-12 pt-4">
-        <h1 className="text-2xl font-extrabold leading-tight">Your cards</h1>
+        <p className="text-sm font-bold text-cream-dim">{mode === 'flashcards' ? 'Flashcards' : 'Multiple choice'}</p>
+        <h1 className="mt-1 text-2xl font-extrabold leading-tight">Your cards</h1>
         <p id="deck-help" className="mt-2 text-base leading-relaxed text-cream-dim">
-          {DECK_HELP}
+          {mode === 'flashcards'
+            ? 'One per line, question then answer, split by a bar. For example: Capital of Peru? | Lima'
+            : (
+              <>
+                One per line, question then answer, split by a bar. The first answer after the question is the correct one.
+                For example: Capital of Peru? | Lima | Bean | Vancouver | Rice.{' '}
+                <strong className="mt-2 block font-extrabold text-cream">For best results, add 4 answers per question.</strong>
+              </>
+            )}
         </p>
 
         <textarea
@@ -85,7 +94,7 @@ export default function YourCards(props: Props) {
           variant="secondary"
           className="mt-4 w-full"
           onClick={() => {
-            setText(SAMPLE_TEXT)
+            setText(SAMPLE_DECK)
             props.onTrySample?.()
           }}
         >
@@ -118,16 +127,33 @@ export default function YourCards(props: Props) {
 }
 
 export const args = {
-  deckText: 'Capital of Japan? | Tokyo\nWhat is 7 × 8? | 56',
+  deckText: 'Capital of Japan? | Tokyo | Osaka | Kyoto | Totori\nWhat is 7 × 8? | 56 | 49 | 58 | 12',
+  minAnswers: 4,
+  mode: 'mcq',
 }
 
 export const argTypes = {
   deckText: { control: 'text' },
+  minAnswers: { control: 'number' },
+  mode: { control: 'radio', options: ['mcq', 'flashcards'] },
 }
 
-/** The first bad line, if any, then what the parser says is missing. */
-function deckMessage({ errors, cards, message }: ReturnType<typeof parseDeck>) {
-  const [first, ...rest] = errors
-  const bad = first ? `Line ${first.line}: ${first.reason}${rest.length ? ` (and ${rest.length} more)` : ''}` : ''
-  return [bad, message].filter(Boolean).join(' ') || `${cards.length} cards ready`
+function deckMessage(cards: number, badLines: number, missing: number, min: number) {
+  if (badLines > 0) {
+    return `${badLines} ${badLines === 1 ? 'line is' : 'lines are'} missing the | between question and answer`
+  }
+  if (cards === 0) return `Paste ${min} or more cards with different answers to begin`
+  if (missing > 0) return `Add ${missing} more different ${missing === 1 ? 'question' : 'questions'}`
+  return `${cards} cards ready`
 }
+
+const SAMPLE_DECK = [
+  'Which gas do plants take in for photosynthesis? | Carbon dioxide',
+  'Closest star to Earth? | The Sun',
+  'How many legs does a spider have? | Eight',
+  'What is frozen water called? | Ice',
+  'Which planet is the red planet? | Mars',
+  'Largest ocean on Earth? | Pacific',
+].join('\n')
+
+

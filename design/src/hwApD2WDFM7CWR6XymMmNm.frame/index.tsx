@@ -1,21 +1,24 @@
 import React, { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 
-import { ART, ART_AVAILABLE, ART_BASE } from '../shared/art'
-import { ArtImage } from '../shared/components/ArtImage'
+import nightStill from '../shared/assets/night-still.webp'
 import { ChunkyButton } from '../shared/components/ChunkyButton'
 
 type Props = Partial<typeof args> & {
   onGiftPond?: () => void
   onNewDeck?: () => void
+  /** Start the same deck again, every card back in pool 1. */
+  onKeepPlaying?: () => void
+  /** Close this screen and go back to the title. */
+  onExit?: () => void
 }
 
 export default function ClosingScreen(props: Props) {
   const { learned, points } = { ...args, ...props }
   const reduceMotion = useReducedMotion()
   const [videoFailed, setVideoFailed] = useState(false)
-  // The loop plays only when its file is in /art and motion is welcome; otherwise the still holds the scene.
-  const playVideo = ART_AVAILABLE.includes(ART.closingLoop) && !videoFailed && !reduceMotion
+  // The loop plays when motion is welcome and the browser can play it; otherwise its first frame holds the scene.
+  const playVideo = !videoFailed && !reduceMotion
 
   // Quiet arrival: each line fades up in turn, nothing bounces.
   const rise = (delay: number) => ({
@@ -27,11 +30,11 @@ export default function ClosingScreen(props: Props) {
   return (
     <div className="relative flex min-h-full flex-col overflow-hidden bg-ink text-cream">
       {/* Night scene, edge to edge */}
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${nightStill}")` }}>
         {playVideo ? (
           <video
-            src={`${ART_BASE}${ART.closingLoop}`}
-            poster={ART_AVAILABLE.includes(ART.closingStill) ? `${ART_BASE}${ART.closingStill}` : undefined}
+            src={NIGHT_LOOP}
+            poster={nightStill}
             autoPlay
             muted
             loop
@@ -41,12 +44,7 @@ export default function ClosingScreen(props: Props) {
             className="pixelated h-full w-full object-cover"
           />
         ) : (
-          <ArtImage
-            file={ART.closingStill}
-            label="Valley at night"
-            className="h-full w-full !rounded-none !border-0 object-cover"
-            placeholderClassName="!items-start !justify-start !pt-6 !pl-6"
-          />
+          <img src={nightStill} alt="Valley at night" className="pixelated h-full w-full object-cover" />
         )}
         {/* Dusk wash so the cream lettering always reads, whatever the art does */}
         <div aria-hidden className="absolute inset-0 bg-ink/55" />
@@ -67,21 +65,31 @@ export default function ClosingScreen(props: Props) {
       <motion.nav
         {...rise(0.75)}
         aria-label="After today"
-        className="relative mx-auto flex w-full max-w-sm gap-3 px-6 pb-10"
+        className="relative mx-auto flex w-full max-w-sm flex-col gap-3 px-6 pb-10"
       >
-        {/* Hidden until there is a gift screen to open */}
-        {props.onGiftPond && (
-          <ChunkyButton variant="secondary" onClick={props.onGiftPond} className="!min-h-11 flex-1 !text-sm">
+        <ChunkyButton onClick={props.onKeepPlaying} className="w-full">
+          Keep playing
+        </ChunkyButton>
+        <p className="-mt-1 text-center text-sm text-cream-dim">Starts the deck again from pool 1</p>
+        <div className="grid grid-cols-3 gap-3">
+          <ChunkyButton variant="secondary" onClick={props.onGiftPond} className="!min-h-12 !px-2 !text-sm">
             Gift pond
           </ChunkyButton>
-        )}
-        <ChunkyButton variant="secondary" onClick={props.onNewDeck} className="!min-h-11 flex-1 !text-sm">
-          New deck
-        </ChunkyButton>
+          <ChunkyButton variant="secondary" onClick={props.onNewDeck} className="!min-h-12 !px-2 !text-sm">
+            New deck
+          </ChunkyButton>
+          <ChunkyButton variant="secondary" onClick={props.onExit} className="!min-h-12 !px-2 !text-sm">
+            Exit
+          </ChunkyButton>
+        </div>
       </motion.nav>
     </div>
   )
 }
+
+/** The valley at night: a 716 × 1284 portrait loop, cropped to fill whatever shape the screen is. */
+const NIGHT_LOOP =
+  'https://cdn.magicpatterns.com/uploads/fvW7uSp8f1hfcrh8rsMZCe/northstar_Kling%204.0_2026-12-05_19-54-30.mp4'
 
 export const args = {
   learned: 4,

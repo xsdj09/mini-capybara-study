@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 
-import { ART_AVAILABLE, ART_BASE } from '../art'
+import { ART_AVAILABLE, ART_BASE, ART_CHROMA, ART_HOSTED } from '../art'
+import { ChromaKeyImage } from './ChromaKeyImage'
 
 type Props = {
   /** Exact file name inside the art folder, e.g. "capybara-calm.png". */
@@ -19,7 +20,8 @@ type Props = {
 export function ArtImage({ file, label, className = '', placeholderClassName = '' }: Props) {
   const [failed, setFailed] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const available = ART_AVAILABLE.includes(file)
+  const hosted = ART_HOSTED[file]
+  const available = !!hosted || ART_AVAILABLE.includes(file)
 
   if (!available || failed) {
     return (
@@ -34,9 +36,13 @@ export function ArtImage({ file, label, className = '', placeholderClassName = '
     )
   }
 
+  if (ART_CHROMA.includes(file)) {
+    return <ChromaKeyImage src={hosted ?? `${ART_BASE}${file}`} alt={label} className={className} />
+  }
+
   return (
     <img
-      src={`${ART_BASE}${file}`}
+      src={hosted ?? `${ART_BASE}${file}`}
       alt={label}
       draggable={false}
       onLoad={() => setLoaded(true)}

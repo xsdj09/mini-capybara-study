@@ -1,5 +1,5 @@
 /* @import url() FONT IMPORTS MUST ALWAYS BE AT THE VERY TOP OF THIS FILE, ABOVE THE TAILWIND IMPORT — DO NOT DELETE THIS COMMENT */
-/* Fonts are bundled instead: see ../app/main.tsx. Do not load them from another site. */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@500;700;800&display=swap');
 
 /* CRITICAL: THE FOLLOWING TAILWIND IMPORT MUST NEVER BE DELETED — DO NOT DELETE THIS COMMENT */
 @import 'tailwindcss';
@@ -18,6 +18,22 @@
   /* Feedback only: teal marks the right answer, lantern marks a miss without alarm. */
   --color-teal: #2e8c86;
   --color-lantern: #e8894a;
+  /* The valley art: its solid dark floor, and the turquoise of its ponds, for pond-shaped answers. */
+  --color-valley: #0d201c;
+  --color-pond: #3cb49e;
+  --color-pond-rim: #17675f;
+  /* Gift pond depth: the bank's front wall, the bank's shadow on the water, two deeper bands, and the wave glints. */
+  --color-pond-wall: #0f4a44;
+  --color-pond-shade: #2a9886;
+  --color-pond-deep: #30a491;
+  --color-pond-deeper: #248a7a;
+  --color-pond-foam: #b4efe0;
+  /* The mascot card: exactly the capybara video's own background, so its edges disappear. */
+  --color-sand: #f2e6cc;
+  /* Pool colours, used only for the pool counters and bars. */
+  --color-pool-1: #4fa35a; /* green */
+  --color-pool-2: #2f6bc4; /* sapphire */
+  --color-pool-3: #e0b13a; /* gold */
 
   /* Pixel display face for the title and the primary button only. Nunito for everything people read. */
   --font-arcade: 'Press Start 2P', ui-monospace, monospace;
@@ -43,6 +59,103 @@ body {
 
 .pixelated {
   image-rendering: pixelated;
+}
+
+/*
+ * Capybara mascot thought bubble. Everything moves in steps, never a smooth fade,
+ * so it reads as pixel art. The component drops these classes under reduced motion.
+ */
+.capy-bubble-in {
+  animation: capy-pop 180ms steps(3, end) both;
+}
+.capy-bubble-out {
+  animation: capy-pop 150ms steps(3, end) reverse both;
+}
+@keyframes capy-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Gift pond: a pond with stepped pixel corners instead of a smooth radius. */
+.pond-shape {
+  clip-path: polygon(
+    0 16px, 8px 16px, 8px 8px, 16px 8px, 16px 0,
+    calc(100% - 16px) 0, calc(100% - 16px) 8px, calc(100% - 8px) 8px, calc(100% - 8px) 16px, 100% 16px,
+    100% calc(100% - 16px), calc(100% - 8px) calc(100% - 16px), calc(100% - 8px) calc(100% - 8px), calc(100% - 16px) calc(100% - 8px), calc(100% - 16px) 100%,
+    16px 100%, 16px calc(100% - 8px), 8px calc(100% - 8px), 8px calc(100% - 16px), 0 calc(100% - 16px)
+  );
+}
+
+/* Gift pond waves: pixel glints tiled across the water, drifting in 2px steps so they stay on the pixel grid. */
+.pond-waves {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='40' shape-rendering='crispEdges' fill='%23b4efe0'%3E%3Crect x='4' y='6' width='2' height='2'/%3E%3Crect x='6' y='8' width='8' height='2'/%3E%3Crect x='14' y='6' width='2' height='2'/%3E%3Crect x='16' y='4' width='6' height='2'/%3E%3Crect x='22' y='6' width='2' height='2'/%3E%3Crect x='36' y='26' width='2' height='2'/%3E%3Crect x='38' y='28' width='6' height='2'/%3E%3Crect x='44' y='26' width='2' height='2'/%3E%3C/svg%3E");
+  background-size: 64px 40px;
+  animation: pond-drift 8s steps(32) infinite;
+}
+.pond-waves-slow {
+  background-position: 24px 20px;
+  animation: pond-drift-back 13s steps(32) infinite;
+}
+@keyframes pond-drift {
+  from { background-position-x: 0; }
+  to { background-position-x: 64px; }
+}
+@keyframes pond-drift-back {
+  from { background-position-x: 88px; }
+  to { background-position-x: 24px; }
+}
+
+/* A ring of water spreading out from under each lily pad. */
+.pond-ripple {
+  animation: pond-ripple 2.4s steps(6, end) infinite;
+}
+@keyframes pond-ripple {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+
+/* One 1.8s cycle: dots land 0.3s apart, hold together, then all clear at once. */
+.capy-dot {
+  animation-duration: 1.8s;
+  animation-iteration-count: infinite;
+  animation-timing-function: steps(1, end);
+}
+.capy-dot-1 {
+  animation-name: capy-dot-1;
+}
+.capy-dot-2 {
+  animation-name: capy-dot-2;
+}
+.capy-dot-3 {
+  animation-name: capy-dot-3;
+}
+@keyframes capy-dot-1 {
+  0% { opacity: 1; }
+  78%, 100% { opacity: 0; }
+}
+@keyframes capy-dot-2 {
+  0% { opacity: 0; }
+  16.667% { opacity: 1; }
+  78%, 100% { opacity: 0; }
+}
+@keyframes capy-dot-3 {
+  0% { opacity: 0; }
+  33.333% { opacity: 1; }
+  78%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capy-bubble-in,
+  .capy-bubble-out,
+  .capy-dot {
+    animation: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
