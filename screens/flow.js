@@ -19,8 +19,38 @@ export function createFlow(api) {
     ask();
   }
 
+  /** Props worked out from the saved game. */
+  function stats() {
+    const { progress, points } = api.getState();
+    const count = (pool) => Object.values(progress).filter((p) => p.pool === pool).length;
+    return { pools: { cold: count(1), warm: count(2), hot: count(3) }, points };
+  }
+
   return {
     view,
+    stats,
+    choose(choice) {
+      if (view.screen !== 'goose' || view.state !== 'asking') return;
+      let result;
+      try {
+        result = api.submit(choice);
+      } catch {
+        ask(); // The question went stale (for example a new day began): show the current one.
+        return;
+      }
+      valleyClosed = result.valleyClosed;
+      Object.assign(view, {
+        state: result.correct ? 'correct' : 'wrong',
+        selected: choice,
+        pool: result.newPool,
+        pointsEarned: result.pointsEarned,
+      });
+    },
+    next() {
+      if (view.screen !== 'goose' || view.state === 'asking') return;
+      if (valleyClosed) view.screen = 'closing';
+      else ask();
+    },
     play: () => startDeck(api.sampleDeck()),
     useOwn: () => { Object.assign(view, { screen: 'cards', message: '' }); },
     editCards: (text) => { Object.assign(view, { text, message: '' }); },

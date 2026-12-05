@@ -2,6 +2,7 @@ import * as logic from '../logic/src/index.js';
 import { createFlow } from './flow.js';
 import { titleScreen } from './views/title.js';
 import { yourCardsScreen } from './views/your-cards.js';
+import { gooseQuestionScreen } from './views/goose-question.js';
 
 const flow = createFlow(logic);
 const root = document.getElementById('app');
@@ -21,6 +22,16 @@ const screens = {
     onChange: flow.editCards, // The screen updates itself while typing.
     onStart: act(flow.startCards),
     onBack: act(flow.back),
+  }),
+  goose: () => gooseQuestionScreen({
+    turn: flow.view.turn,
+    state: flow.view.state,
+    selected: flow.view.selected,
+    pool: flow.view.pool,
+    pointsEarned: flow.view.pointsEarned,
+    ...flow.stats(),
+    onChoose: act(flow.choose),
+    onNext: act(flow.next),
   }),
 };
 
