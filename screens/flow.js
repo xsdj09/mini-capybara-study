@@ -1,7 +1,7 @@
 // Which screen is showing and what it is given. No DOM in here.
 
 export function createFlow(api) {
-  const view = { screen: 'title', turn: null, state: 'asking', selected: null, pool: null, pointsEarned: 0 };
+  const view = { screen: 'title', turn: null, state: 'asking', selected: null, pool: null, pointsEarned: 0, text: '', message: '' };
   let valleyClosed = false;
   if (api.getState().valleyClosed) view.screen = 'closing';
 
@@ -22,6 +22,19 @@ export function createFlow(api) {
   return {
     view,
     play: () => startDeck(api.sampleDeck()),
-    useOwn: () => { view.screen = 'cards'; },
+    useOwn: () => { Object.assign(view, { screen: 'cards', message: '' }); },
+    editCards: (text) => { Object.assign(view, { text, message: '' }); },
+    startCards(text) {
+      view.text = text;
+      const parsed = api.parseDeck(text);
+      view.message = parsed.message;
+      if (!parsed.ok) return;
+      try {
+        startDeck(parsed.cards);
+      } catch (error) {
+        view.message = error.message;
+      }
+    },
+    back: () => { view.screen = 'title'; },
   };
 }
