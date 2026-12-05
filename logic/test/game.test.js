@@ -93,7 +93,7 @@ test('nextTurn repeats the waiting turn; submit needs a valid waiting choice', (
   assert.throws(() => game.submit('56'), /No question/);
   const turn = game.nextTurn();
   assert.deepEqual(game.nextTurn(), turn);
-  assert.throws(() => game.submit('nope'), /four choices/);
+  assert.throws(() => game.submit('nope'), /one of the choices/);
   game.submit(rightChoice(turn));
   assert.throws(() => game.submit(rightChoice(turn)), /No question/);
 });

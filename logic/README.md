@@ -63,14 +63,15 @@ closed, without reopening it. Returns the new state; throws for any other value.
 Picks a card, then the question type from the mode (`mix` picks mc, tf or flash at random).
 
 ```js
-// mc:    { type: 'mc', card, choices: [4 strings], gooseClaim: 'one of the wrong choices' }
+// mc:    { type: 'mc', card, choices: [2 to 4 strings], gooseClaim: 'one of the wrong choices' }
 // tf:    { type: 'tf', card, statement: 'an answer', isTrue: false, gooseClaim: true }  // always !isTrue
 // flash: { type: 'flash', card }
 // card:  { id, question, answer, wrongs: [] }
 ```
 
-mc choices are the answer plus up to 3 of the card's own wrong answers, topped up from other cards.
-The goose prefers the card's own. A tf statement is the answer or one of those wrong answers (50/50).
+If a card has its own wrong answers, mc choices are the answer plus up to 3 of them and nothing else,
+so there are 2 to 4 buttons. A card with none gets 3 from other cards' answers, for 4 buttons.
+The goose claims one of the wrong choices shown. A tf statement is the answer or one of those (50/50).
 
 Returns `null` if there is no deck or the valley is closed (check `getState().valleyClosed`).
 Until the turn is answered it returns the same turn, even after a reload, so it is safe to call on every render.

@@ -35,7 +35,8 @@ A new Magic Patterns export would overwrite these edits. Re-apply them afterward
 - `src/shared/art.ts`: relative `ART_BASE`.
 - `src/shared/quiz.ts`: adds `claimLine`.
 - Your Cards frame: logic's parser messages, sample deck, `DECK_HELP` and `FLASHCARD_PROMPT`.
-- Goose Question frame: long goose claims are clamped; answer buttons have vertical padding.
+- Goose Question frame: long goose claims are clamped; answer buttons have vertical padding; with 3
+  choices the last button fills its row on wide screens. Choices can number 2 to 4.
 - Closing frame: Gift pond is hidden unless `onGiftPond` is passed.
 - `index.html`, `vite.config.ts`, `package.json`: app entry, `base: './'`, test script, bundled font packages.
 - Prototype `index.css`: remove the Google Fonts `@import` (fonts are bundled in `src/app/main.tsx`).

@@ -157,7 +157,7 @@ export default function GooseQuestion(props: Props) {
           </AnimatePresence>
         </h1>
 
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
           {turn.choices.map((choice, i) => {
             const isAnswer = same(choice, answer)
             const isPicked = choice === selected

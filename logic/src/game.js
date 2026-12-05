@@ -71,7 +71,7 @@ function readSave(raw) {
     };
     const giftList = (list) => Array.isArray(list) && list.every((id) => GIFTS.some((g) => g.id === id));
     const turnOk = {
-      mc: (p) => p.choices.length === 4,
+      mc: (p) => p.choices.length >= 2 && p.choices.length <= 4,
       tf: (p) => typeof p.statement === 'string' && typeof p.isTrue === 'boolean',
       flash: () => true,
     };
@@ -151,29 +151,27 @@ export function createGame({ storage = memoryStorage(), random = Math.random, no
 
   const pickOne = (items) => items[Math.floor(random() * items.length)];
 
-  /** Three wrong answers: the card's own first, topped up from other cards' answers. */
+  /** Up to 3 wrong answers: the card's own if it has any, otherwise 3 from other cards' answers. */
   function wrongAnswers(card) {
-    const own = shuffle(card.wrongs, random).slice(0, 3);
-    const used = new Set([card.answer, ...own].map(answerKey));
+    if (card.wrongs.length) return shuffle(card.wrongs, random).slice(0, 3);
     const others = new Map();
     for (const c of data.cards) {
       const key = answerKey(c.answer);
-      if (!used.has(key) && !others.has(key)) others.set(key, c.answer);
+      if (key !== answerKey(card.answer) && !others.has(key)) others.set(key, c.answer);
     }
-    const all = [...own, ...shuffle([...others.values()], random).slice(0, 3 - own.length)];
-    return { all, preferred: own.length ? own : all };
+    return shuffle([...others.values()], random).slice(0, 3);
   }
 
   function buildTurn(card) {
     const type = data.mode === 'mix' ? pickOne(TURN_TYPES) : data.mode;
     const turn = { cardId: card.id, type };
     if (type === 'flash') return turn;
-    const { all, preferred } = wrongAnswers(card);
+    const wrongs = wrongAnswers(card);
     if (type === 'tf') {
       const isTrue = random() < 0.5;
-      return { ...turn, statement: isTrue ? card.answer : pickOne(preferred), isTrue, gooseClaim: !isTrue };
+      return { ...turn, statement: isTrue ? card.answer : pickOne(wrongs), isTrue, gooseClaim: !isTrue };
     }
-    return { ...turn, choices: shuffle([card.answer, ...all], random), gooseClaim: pickOne(preferred) };
+    return { ...turn, choices: shuffle([card.answer, ...wrongs], random), gooseClaim: pickOne(wrongs) };
   }
 
   function publicTurn(pending) {
@@ -233,7 +231,7 @@ export function createGame({ storage = memoryStorage(), random = Math.random, no
       if (typeof choice !== 'boolean') throw new RangeError('Answer true or false.');
       return grade(choice === pending.isTrue);
     }
-    if (!pending.choices.includes(choice)) throw new RangeError('That is not one of the four choices.');
+    if (!pending.choices.includes(choice)) throw new RangeError('That is not one of the choices.');
     return grade(choice === findCard(pending.cardId).answer);
   }
 

@@ -22,28 +22,53 @@ function answer(game, turn, right) {
 
 const unique = (list) => new Set(list.map(answerKey)).size;
 
-test('mc: own wrongs first, topped up to 4 different choices; goose prefers own', () => {
-  const cards = parseDeck([
-    'q1 | a | w1',
-    'q2 | b | A | c | x | y | z', // "A" repeats another card answer
-    'q3 | c',
-    'q4 | d | a | b | c',
-  ].join('\n')).cards;
+/** Cards with 1, 2, 5 and no wrong answers of their own, plus one whose only "wrong" is the answer. */
+const mixedDeck = () => parseDeck([
+  'q1 | a | w1',
+  'q2 | b | A | c', // own wrongs may match other cards' answers
+  'q3 | c | x1 | x2 | x3 | x4 | x5',
+  'q4 | d',
+  'q5 | e | E',
+].join('\n')).cards;
+
+test('mc: own wrongs only (2 to 4 choices); cards without any are topped up to 4', () => {
+  const cards = mixedDeck();
+  const expected = { c1: 2, c2: 3, c3: 4, c4: 4, c5: 4 };
+  const fromOwn = new Set();
   for (let seed = 1; seed <= 200; seed++) {
     const game = newGame({ seed: seed * 13, cards });
     let turn;
     while ((turn = game.nextTurn())) {
       const { card, choices, gooseClaim, type } = turn;
       assert.equal(type, 'mc');
-      assert.equal(choices.length, 4);
-      assert.equal(unique(choices), 4);
+      assert.equal(choices.length, expected[card.id]);
+      assert.equal(unique(choices), choices.length);
       assert.ok(choices.includes(card.answer));
-      const own = card.wrongs.filter((w) => choices.includes(w));
-      assert.equal(own.length, Math.min(3, card.wrongs.length));
-      assert.notEqual(gooseClaim, card.answer);
-      assert.ok((own.length ? own : choices).includes(gooseClaim));
+      const shown = choices.filter((c) => c !== card.answer);
+      const pool = card.wrongs.length ? card.wrongs : cards.map((c) => c.answer);
+      assert.ok(shown.every((w) => pool.includes(w)), `${card.id}: ${shown}`);
+      assert.ok(shown.includes(gooseClaim));
+      if (card.id === 'c3') shown.forEach((w) => fromOwn.add(w));
       answer(game, turn, true);
     }
+  }
+  assert.equal(fromOwn.size, 5); // Any 3 of a longer list can appear.
+});
+
+test('mc with fewer than 4 choices survives a reload and can be answered', () => {
+  const storage = memoryStorage();
+  const turn = newGame({ storage, cards: mixedDeck() }).nextTurn();
+  assert.equal(turn.choices.length, 2);
+  const reloaded = createGame({ storage });
+  assert.deepEqual(reloaded.nextTurn(), turn);
+  assert.equal(reloaded.submit(turn.gooseClaim).correct, false);
+});
+
+test('tf: a false statement comes from the card\'s own wrongs when it has any', () => {
+  const cards = mixedDeck();
+  for (let seed = 1; seed <= 100; seed++) {
+    const { card, statement, isTrue } = newGame({ mode: 'tf', seed: seed * 71, cards }).nextTurn();
+    if (!isTrue) assert.deepEqual([card.id, statement], ['c1', 'w1']);
   }
 });
 
