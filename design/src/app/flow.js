@@ -2,7 +2,7 @@
 
 export function createFlow(api) {
   const view = {
-    screen: 'title', privacy: false, asked: 0,
+    screen: 'title', privacy: false, menu: false, asked: 0,
     turn: null, state: 'asking', selected: '', pool: 1, fromPool: 1, pointsEarned: 0,
   };
   let valleyClosed = false;
@@ -33,41 +33,62 @@ export function createFlow(api) {
     return { pools: { cold: count(1), warm: count(2), hot: count(3) }, points, learned: count(3) };
   }
 
+  /** Grade the waiting question, whatever its type. */
+  function answer(selected, send) {
+    if (view.screen !== 'goose' || view.state !== 'asking') return;
+    let fromPool;
+    let result;
+    try {
+      fromPool = api.getState().progress[view.turn.card.id].pool;
+      result = send();
+    } catch {
+      ask(); // The question went stale (for example a new day began): show the current one.
+      return;
+    }
+    valleyClosed = result.valleyClosed;
+    Object.assign(view, {
+      state: result.correct ? 'correct' : 'wrong',
+      selected,
+      pool: result.newPool,
+      fromPool,
+      pointsEarned: result.pointsEarned,
+    });
+  }
+
+  function next() {
+    if (view.screen !== 'goose' || view.state === 'asking') return;
+    if (valleyClosed) view.screen = 'closing';
+    else ask();
+  }
+
+  /** A STUDY tile. From Title: a fresh sample game. In the quiz: same deck, new mode. */
+  function pickMode(mode) {
+    view.menu = false;
+    const before = api.getState().mode;
+    api.setMode(mode);
+    if (view.screen === 'title') startCards(api.sampleDeck());
+    else if (view.state !== 'asking') next();
+    else if (mode !== before) ask();
+  }
+
   return {
     view,
     stats,
+    next,
+    pickMode,
+    mode: () => api.getState().mode,
+    openMenu: () => { view.menu = true; },
+    closeMenu: () => { view.menu = false; },
     startCards,
     play: () => startCards(api.sampleDeck()),
-    useOwn: () => { Object.assign(view, { screen: 'cards', privacy: false }); },
+    useOwn: () => { Object.assign(view, { screen: 'cards', privacy: false, menu: false }); },
     back: () => { view.screen = 'title'; },
     openPrivacy: () => { view.privacy = true; },
     closePrivacy: () => { view.privacy = false; },
-    menu: () => { view.screen = 'title'; },
     newDeck: () => { view.screen = 'title'; }, // Nothing is erased until a deck is started.
-    choose(choice) {
-      if (view.screen !== 'goose' || view.state !== 'asking') return;
-      let fromPool;
-      let result;
-      try {
-        fromPool = api.getState().progress[view.turn.card.id].pool;
-        result = api.submit(choice);
-      } catch {
-        ask(); // The question went stale (for example a new day began): show the current one.
-        return;
-      }
-      valleyClosed = result.valleyClosed;
-      Object.assign(view, {
-        state: result.correct ? 'correct' : 'wrong',
-        selected: choice,
-        pool: result.newPool,
-        fromPool,
-        pointsEarned: result.pointsEarned,
-      });
-    },
-    next() {
-      if (view.screen !== 'goose' || view.state === 'asking') return;
-      if (valleyClosed) view.screen = 'closing';
-      else ask();
-    },
+    /** A multiple choice string, or true / false. */
+    choose: (value) => answer(value, () => api.submit(value)),
+    /** Flashcard: "got it" or "not yet". */
+    selfGrade: (gotIt) => answer(gotIt, () => api.submitSelf(view.turn.card.id, gotIt)),
   };
 }

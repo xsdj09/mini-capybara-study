@@ -5,6 +5,13 @@ import { setup } from './helpers.js';
 
 const right = (flow) => flow.choose(flow.view.turn.card.answer);
 const wrong = (flow) => flow.choose(flow.view.turn.gooseClaim);
+/** Answer a question of any type. */
+const play = (flow, ok) => {
+  const { turn } = flow.view;
+  if (turn.type === 'flash') flow.selfGrade(ok);
+  else if (turn.type === 'tf') flow.choose(ok ? turn.isTrue : !turn.isTrue);
+  else (ok ? right : wrong)(flow);
+};
 
 function finish(flow) {
   flow.play();
@@ -84,13 +91,67 @@ test("state is only asking, correct or wrong; double taps are ignored", () => {
   assert.equal(flow.view.screen, 'closing');
 });
 
-test('Menu during feedback: the pending advance does nothing', () => {
+test('the menu opens and closes without disturbing the question', () => {
+  const flow = createFlow(setup().api);
+  flow.play();
+  const { turn } = flow.view;
+  flow.openMenu();
+  assert.deepEqual([flow.view.menu, flow.view.screen], [true, 'goose']);
+  flow.closeMenu();
+  assert.deepEqual([flow.view.menu, flow.view.turn], [false, turn]);
+});
+
+for (const mode of ['mc', 'tf', 'flash', 'mix']) {
+  test(`${mode}: a STUDY tile on Title starts the sample deck and plays to Closing`, () => {
+    const { api } = setup();
+    const flow = createFlow(api);
+    flow.openMenu();
+    flow.pickMode(mode);
+    assert.deepEqual([flow.view.screen, flow.view.menu, api.getState().mode], ['goose', false, mode]);
+    for (let i = 0; i < 8; i++) {
+      if (mode !== 'mix') assert.equal(flow.view.turn.type, mode);
+      play(flow, true);
+      assert.equal(flow.view.state, 'correct');
+      flow.next();
+    }
+    assert.deepEqual([flow.view.screen, flow.stats().points], ['closing', 80]);
+  });
+}
+
+test('a STUDY tile in the quiz switches mode and keeps the deck, progress and card', () => {
+  const { api } = setup();
+  const flow = createFlow(api);
+  flow.startCards(api.parseDeck('q1|a\nq2|b\nq3|c\nq4|d').cards);
+  right(flow);
+  flow.next();
+  const id = flow.view.turn.card.id;
+  flow.openMenu();
+  flow.pickMode('flash');
+  assert.deepEqual([flow.view.turn.type, flow.view.turn.card.id, flow.view.state], ['flash', id, 'asking']);
+  assert.deepEqual([api.getState().cards[0].question, flow.stats().points], ['q1', 10]);
+  flow.selfGrade(false);
+  assert.deepEqual([flow.view.state, flow.view.pool], ['wrong', 1]);
+  flow.pickMode('tf'); // Chosen while feedback is showing: moves on to the next question.
+  assert.deepEqual([flow.view.turn.type, flow.view.state], ['tf', 'asking']);
+  assert.notEqual(flow.view.turn.card.id, id);
+});
+
+test('switching mode on the very last answer goes to Closing', () => {
+  const flow = createFlow(setup().api);
+  flow.play();
+  for (let i = 0; i < 7; i++) { right(flow); flow.next(); }
+  right(flow);
+  flow.pickMode('tf');
+  assert.equal(flow.view.screen, 'closing');
+});
+
+test('New Deck from the menu opens Your Cards without erasing', () => {
   const flow = createFlow(setup().api);
   flow.play();
   right(flow);
-  flow.menu();
-  flow.next();
-  assert.equal(flow.view.screen, 'title');
+  flow.openMenu();
+  flow.useOwn();
+  assert.deepEqual([flow.view.screen, flow.view.menu, flow.stats().points], ['cards', false, 10]);
 });
 
 test('a closed valley loads on Closing; New deck goes to Title without erasing', () => {
