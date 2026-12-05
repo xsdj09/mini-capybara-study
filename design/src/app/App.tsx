@@ -49,7 +49,10 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [answered, view.asked, view.menu])
 
-  useEffect(() => window.scrollTo(0, 0), [view.screen])
+  // Braces matter: newer browsers return a value from scrollTo, which React would try to call as a cleanup.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [view.screen])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
